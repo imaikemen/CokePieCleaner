@@ -1,0 +1,105 @@
+import { ColorPalette } from "../globals/color_palette.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { GuiState } from "../globals/gui_state.slint";
+import { Settings } from "../globals/settings.slint";
+
+export component TooltipButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> has_icon: true;
+    in property <string> text: "";
+    in property <string> tooltip_text: "";
+    in property <bool> enabled: true;
+    in property <bool> checked: false;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    in property <bool> compact: false;
+    in property <bool> always_show_text: false;
+    callback clicked();
+
+    private property <bool> show_text: root.text != "" && (root.always_show_text || !Settings.show_only_icons);
+
+    height: root.compact ? 26px : 32px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: !root.enabled ? ColorPalette.btn_disabled_border
+        : root.checked ? ColorPalette.btn_checked_border
+        : root.primary ? ColorPalette.btn_primary_border
+        : root.danger ? (touch.has-hover ? ColorPalette.btn_danger_hover_border : ColorPalette.btn_danger_border)
+        : (touch.has-hover ? ColorPalette.btn_hover_border : ColorPalette.btn_border);
+    background: !root.enabled ? ColorPalette.btn_disabled_bg
+        : touch.pressed ? (root.primary ? ColorPalette.btn_primary_pressed : root.danger ? ColorPalette.btn_danger_pressed : ColorPalette.btn_pressed_bg)
+        : root.checked ? ColorPalette.btn_checked_bg
+        : root.primary ? (touch.has-hover ? ColorPalette.btn_primary_hover : ColorPalette.btn_primary_bg)
+        : root.danger ? (touch.has-hover ? ColorPalette.btn_danger_hover : ColorPalette.btn_danger_bg)
+        : (touch.has-hover ? ColorPalette.btn_hover_bg : ColorPalette.btn_bg);
+
+    animate background { duration: 100ms; }
+    animate border-color { duration: 100ms; }
+
+    property <bool> _hovered: touch.has-hover;
+    changed _hovered => {
+        if (_hovered && root.tooltip_text != "") {
+            GuiState.hover_tooltip_text = root.tooltip_text;
+            GuiState.hover_tooltip_x = root.absolute-position.x;
+            GuiState.hover_tooltip_y = root.absolute-position.y;
+            GuiState.hover_tooltip_anchor_w = root.width;
+            GuiState.hover_tooltip_anchor_h = root.height;
+            GuiState.hover_tooltip_visible = true;
+        } else if (!_hovered && GuiState.hover_tooltip_text == root.tooltip_text) {
+            GuiState.hover_tooltip_visible = false;
+            GuiState.hover_tooltip_text = "";
+        }
+    }
+
+    property <bool> _enabled_watch: root.enabled;
+    changed _enabled_watch => {
+        if (!_enabled_watch && GuiState.hover_tooltip_text == root.tooltip_text) {
+            GuiState.hover_tooltip_visible = false;
+            GuiState.hover_tooltip_text = "";
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: root.compact ? 6px : 8px;
+        padding-right: root.compact ? 6px : 8px;
+        spacing: root.show_text && root.has_icon ? 5px : 0px;
+        alignment: center;
+
+        if root.has_icon: Image {
+            width: root.compact ? 14px : 16px;
+            height: root.compact ? 14px : 16px;
+            source: root.icon;
+            image-fit: ImageFit.contain;
+            colorize: !root.enabled ? ColorPalette.btn_disabled_fg
+                : (root.primary || root.checked) ? ColorPalette.btn_accent_fg
+                : root.danger ? ColorPalette.btn_danger_fg
+                : ColorPalette.btn_fg;
+            vertical-alignment: center;
+        }
+
+        if root.show_text: Text {
+            text: root.text;
+            font-size: root.compact ? FontSizes.small : FontSizes.normal;
+            font-weight: (root.primary || root.checked) ? FontSizes.bold_weight : FontSizes.bold_light;
+            color: !root.enabled ? ColorPalette.btn_disabled_fg
+                : (root.primary || root.checked) ? ColorPalette.btn_accent_fg
+                : root.danger ? ColorPalette.btn_danger_fg
+                : ColorPalette.btn_fg;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            if (root.enabled) {
+                if (GuiState.hover_tooltip_text == root.tooltip_text) {
+                    GuiState.hover_tooltip_visible = false;
+                    GuiState.hover_tooltip_text = "";
+                }
+                root.clicked();
+            }
+        }
+    }
+}

@@ -1,0 +1,219 @@
+import { ListView } from "std-widgets.slint";
+import { ActiveTab, BottomPanelVisibility } from "../globals/common.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
+import { GuiState } from "../globals/gui_state.slint";
+import { Callabler } from "../globals/callabler.slint";
+import { FontSizes } from "../globals/fonts.slint";
+import { Translations } from "../globals/translations.slint";
+import { MaxTextMeasure } from "../globals/text_size.slint";
+import { TooltipButton } from "../components/tooltip_button.slint";
+
+component TabItem {
+    in property <string> text;
+    in property <ActiveTab> curr_tab;
+    callback changed_active_tab();
+
+    Rectangle {
+        width: parent.width;
+        horizontal-stretch: 1.0;
+        border-radius: 5px;
+        background: GuiState.active_tab == root.curr_tab
+            ? ColorPalette.tab_hovered_color
+            : (touch-area.has-hover ? ColorPalette.tab_hovered_color : transparent);
+        touch_area := TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            clicked => {
+                if (GuiState.active_tab == root.curr_tab) {
+                    return;
+                }
+                if (GuiState.is_tool_tab_active) {
+                    GuiState.previous_tool_tab = GuiState.active_tab;
+                }
+                GuiState.active_tab = root.curr_tab;
+                Callabler.tab_changed();
+                changed_active_tab();
+            }
+        }
+    }
+
+    HorizontalLayout {
+        width: parent.width;
+        alignment: LayoutAlignment.start;
+        layout_rectangle := VerticalLayout {
+            empty_rectangle := Rectangle { }
+
+            current_rectangle := Rectangle {
+                visible: (GuiState.active_tab == root.curr_tab);
+                border-radius: 2px;
+                width: 4px;
+                height: 0px;
+                background: ColorPalette.btn_primary_bg;
+                animate height {
+                    duration: 150ms;
+                    easing: ease;
+                }
+            }
+
+            empty_rectangle2 := Rectangle { }
+        }
+    }
+
+    Text {
+        text: root.text;
+        width: parent.width;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-size: FontSizes.normal;
+        font-weight: GuiState.active_tab == root.curr_tab ? FontSizes.bold_weight : FontSizes.bold_light;
+    }
+
+    states [
+        is-selected when GuiState.active_tab == root.curr_tab: {
+            current_rectangle.height: layout_rectangle.height;
+        }
+        is-not-selected when GuiState.active_tab != root.curr_tab: {
+            current_rectangle.height: 0px;
+        }
+    ]
+}
+
+export component LeftSidePanel {
+    callback changed_active_tab();
+
+    t_tools := MaxTextMeasure {
+        font-size: FontSizes.normal;
+        font-weight: FontSizes.bold_weight;
+        texts: [
+            Translations.tool_duplicate_files_text,
+            Translations.tool_empty_folders_text,
+            Translations.tool_big_files_text,
+            Translations.tool_empty_files_text,
+            Translations.tool_temporary_files_text,
+            Translations.tool_similar_images_text,
+            Translations.tool_similar_videos_text,
+            Translations.tool_music_duplicates_text,
+            Translations.tool_invalid_symlinks_text,
+            Translations.tool_broken_files_text,
+            Translations.tool_bad_extensions_text,
+            Translations.tool_exif_remover_text,
+            Translations.tool_video_optimizer_text,
+            Translations.tool_bad_names_text,
+            Translations.ux_settings_btn_text,
+            Translations.ux_tool_settings_btn_text,
+        ];
+    }
+
+    preferred-width: max(142px, t_tools.measure_width + 32px);
+    VerticalLayout {
+        spacing: 4px;
+
+        Rectangle {
+            visible: GuiState.active_tab != ActiveTab.About;
+            height: 86px;
+            border-radius: 6px;
+            background: logo_touch.has-hover ? ColorPalette.tab_hovered_color : transparent;
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 58px;
+                        height: 58px;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: ColorPalette.card_border;
+                        clip: true;
+                        Image {
+                            width: parent.width;
+                            height: parent.height;
+                            source: @image-url("../../icons/custom_logo.png");
+                            image-fit: ImageFit.cover;
+                        }
+                    }
+                }
+                Text {
+                    text: Translations.ux_about_btn_text;
+                    font-size: FontSizes.small;
+                    color: ColorPalette.hint_color;
+                    horizontal-alignment: center;
+                }
+            }
+
+            property <bool> _logo_hovered: logo_touch.has-hover;
+            changed _logo_hovered => {
+                if (_logo_hovered) {
+                    GuiState.hover_tooltip_text = Translations.tip_about;
+                    GuiState.hover_tooltip_x = self.absolute-position.x;
+                    GuiState.hover_tooltip_y = self.absolute-position.y;
+                    GuiState.hover_tooltip_anchor_w = self.width;
+                    GuiState.hover_tooltip_anchor_h = self.height;
+                    GuiState.hover_tooltip_visible = true;
+                } else if (GuiState.hover_tooltip_text == Translations.tip_about) {
+                    GuiState.hover_tooltip_visible = false;
+                    GuiState.hover_tooltip_text = "";
+                }
+            }
+
+            logo_touch := TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => {
+                    if (GuiState.is_tool_tab_active) {
+                        GuiState.previous_tool_tab = GuiState.active_tab;
+                    }
+                    GuiState.active_tab = ActiveTab.About;
+                    Callabler.tab_changed();
+                    root.changed_active_tab();
+                }
+            }
+        }
+
+        ListView {
+            out property <length> element_size: 28px;
+            out property <[{name: string, tab: ActiveTab}]> tools_model <=> GuiState.tools_model;
+
+            for r[idx] in tools_model: TabItem {
+                height: parent.element_size;
+                text: r.name;
+                curr_tab: r.tab;
+                changed_active_tab() => {
+                    root.changed_active_tab();
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: 5px;
+            padding-top: 4px;
+
+            if GuiState.available_subsettings: TooltipButton {
+                height: 32px;
+                always_show_text: true;
+                checked: GuiState.visible_tool_settings;
+                text: Translations.ux_tool_settings_btn_text;
+                tooltip_text: Translations.tip_tool_settings;
+                icon: @image-url("../../icons/krokiet_subsettings.svg");
+                clicked => {
+                    GuiState.visible_tool_settings = !GuiState.visible_tool_settings;
+                }
+            }
+
+            if GuiState.active_tab != ActiveTab.Settings: TooltipButton {
+                height: 32px;
+                always_show_text: true;
+                text: Translations.ux_settings_btn_text;
+                tooltip_text: Translations.tip_global_settings;
+                icon: @image-url("../../icons/krokiet_settings.svg");
+                clicked => {
+                    if (GuiState.is_tool_tab_active) {
+                        GuiState.previous_tool_tab = GuiState.active_tab;
+                    }
+                    GuiState.active_tab = ActiveTab.Settings;
+                    Callabler.tab_changed();
+                    root.changed_active_tab();
+                }
+            }
+        }
+    }
+}
