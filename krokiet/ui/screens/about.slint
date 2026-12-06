@@ -1,14 +1,13 @@
-import { Button, TextEdit } from "std-widgets.slint";
+import { TextEdit } from "std-widgets.slint";
 import { Callabler } from "../globals/callabler.slint";
 import { Translations } from "../globals/translations.slint";
 import { FontSizes } from "../globals/fonts.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
+import { TooltipButton } from "../components/tooltip_button.slint";
 
-// One row in the feature table: label | build | runtime
 component FeatureRow {
     in property <string> label;
-    // When false, the build column shows "-" and runtime color uses simpler logic (FFmpeg/FFprobe).
     in property <bool> has-build: true;
     in property <bool> build-ok: false;
     in property <bool> runtime-ok: false;
@@ -19,13 +18,14 @@ component FeatureRow {
 
         Text {
             text: root.label;
-            min-width: 80px;
+            min-width: 90px;
             font-size: FontSizes.normal;
+            color: ColorPalette.text_primary;
         }
 
         Text {
             text: root.has-build ? (root.build-ok ? Translations.yes_text : Translations.no_text) : "-";
-            min-width: 70px;
+            min-width: 72px;
             horizontal-alignment: center;
             font-size: FontSizes.normal;
             color: root.has-build
@@ -35,7 +35,7 @@ component FeatureRow {
 
         Text {
             text: root.runtime-ok ? Translations.yes_text : Translations.no_text;
-            min-width: 70px;
+            min-width: 72px;
             horizontal-alignment: center;
             font-size: FontSizes.normal;
             color: root.runtime-ok
@@ -45,9 +45,13 @@ component FeatureRow {
     }
 }
 
-export component About inherits VerticalLayout {
+export component About inherits Rectangle {
     preferred-height: 300px;
     preferred-width: 400px;
+    background: ColorPalette.panel_bg;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: ColorPalette.card_border;
 
     // Diagnostic popup
     diagnostic_popup := PopupWindow {
@@ -59,17 +63,21 @@ export component About inherits VerticalLayout {
 
         Rectangle {
             background: ColorPalette.popup_background;
-            border-radius: 8px;
+            border-radius: 12px;
             border-color: ColorPalette.popup_border_color;
-            border-width: 2px;
+            border-width: 1.5px;
             clip: true;
 
             VerticalLayout {
                 Rectangle {
+                    height: 38px;
                     background: ColorPalette.popup_background_title_line;
                     Text {
-                        min-height: 30px;
+                        width: parent.width;
+                        height: parent.height;
                         text <=> Translations.build_info_diagnostic_title_text;
+                        color: ColorPalette.text_primary;
+                        font-weight: FontSizes.bold_weight;
                         vertical-alignment: center;
                         horizontal-alignment: center;
                         font-size: FontSizes.normal;
@@ -84,56 +92,22 @@ export component About inherits VerticalLayout {
 
                 VerticalLayout {
                     spacing: 4px;
-                    padding: 6px;
+                    padding: 10px;
 
-                    // Header row
                     HorizontalLayout {
                         spacing: 8px;
                         alignment: center;
-                        Text { text: ""; min-width: 80px; font-size: FontSizes.normal; font-weight: FontSizes.bold_weight; }
-                        Text { text <=> Translations.build_info_build_text; min-width: 70px; horizontal-alignment: center; font-size: FontSizes.normal; font-weight: FontSizes.bold_weight; }
-                        Text { text <=> Translations.build_info_runtime_text; min-width: 70px; horizontal-alignment: center; font-size: FontSizes.normal; font-weight: FontSizes.bold_weight; }
+                        Text { text: ""; min-width: 90px; font-size: FontSizes.normal; font-weight: FontSizes.bold_weight; }
+                        Text { text <=> Translations.build_info_build_text; min-width: 72px; horizontal-alignment: center; font-size: FontSizes.normal; font-weight: FontSizes.bold_weight; color: ColorPalette.text_secondary; }
+                        Text { text <=> Translations.build_info_runtime_text; min-width: 72px; horizontal-alignment: center; font-size: FontSizes.normal; font-weight: FontSizes.bold_weight; color: ColorPalette.text_secondary; }
                     }
 
-                    FeatureRow {
-                        label: "HEIF HEVC";
-                        has-build: true;
-                        build-ok: GuiState.build_info_heif_build;
-                        runtime-ok: GuiState.build_info_heif_runtime_hevc;
-                    }
-
-                    FeatureRow {
-                        label: "HEIF AV1";
-                        has-build: true;
-                        build-ok: GuiState.build_info_heif_build;
-                        runtime-ok: GuiState.build_info_heif_runtime_av1;
-                    }
-
-                    FeatureRow {
-                        label: "LibRAW";
-                        has-build: true;
-                        build-ok: GuiState.build_info_libraw_build;
-                        runtime-ok: GuiState.build_info_libraw_runtime;
-                    }
-
-                    FeatureRow {
-                        label: "AVIF";
-                        has-build: true;
-                        build-ok: GuiState.build_info_libavif_build;
-                        runtime-ok: GuiState.build_info_libavif_runtime;
-                    }
-
-                    FeatureRow {
-                        label: "FFmpeg";
-                        has-build: false;
-                        runtime-ok: GuiState.build_info_ffmpeg_runtime;
-                    }
-
-                    FeatureRow {
-                        label: "FFprobe";
-                        has-build: false;
-                        runtime-ok: GuiState.build_info_ffprobe_runtime;
-                    }
+                    FeatureRow { label: "HEIF HEVC"; has-build: true; build-ok: GuiState.build_info_heif_build; runtime-ok: GuiState.build_info_heif_runtime_hevc; }
+                    FeatureRow { label: "HEIF AV1"; has-build: true; build-ok: GuiState.build_info_heif_build; runtime-ok: GuiState.build_info_heif_runtime_av1; }
+                    FeatureRow { label: "LibRAW"; has-build: true; build-ok: GuiState.build_info_libraw_build; runtime-ok: GuiState.build_info_libraw_runtime; }
+                    FeatureRow { label: "AVIF"; has-build: true; build-ok: GuiState.build_info_libavif_build; runtime-ok: GuiState.build_info_libavif_runtime; }
+                    FeatureRow { label: "FFmpeg"; has-build: false; runtime-ok: GuiState.build_info_ffmpeg_runtime; }
+                    FeatureRow { label: "FFprobe"; has-build: false; runtime-ok: GuiState.build_info_ffprobe_runtime; }
 
                     Text {
                         text <=> Translations.build_info_library_restart_hint_text;
@@ -151,152 +125,166 @@ export component About inherits VerticalLayout {
                 }
 
                 HorizontalLayout {
-                    padding: 8px;
+                    padding: 10px;
                     spacing: 8px;
-                    Button {
-                        text <=> Translations.build_info_refresh_text;
+                    TooltipButton {
+                        horizontal-stretch: 1.0;
+                        has_icon: false;
+                        always_show_text: true;
+                        text: Translations.build_info_refresh_text;
                         enabled: !GuiState.build_info_refresh_running;
-                        clicked => {
-                            Callabler.refresh_process_probes();
-                        }
+                        clicked => { Callabler.refresh_process_probes(); }
                     }
-                    Button {
-                        text <=> Translations.build_info_test_file_text;
+                    TooltipButton {
+                        horizontal-stretch: 1.0;
+                        has_icon: false;
+                        always_show_text: true;
+                        text: Translations.build_info_test_file_text;
                         enabled: !GuiState.build_info_test_file_running;
-                        clicked => {
-                            Callabler.test_image_file();
-                        }
+                        clicked => { Callabler.test_image_file(); }
                     }
-                    Button {
-                        text <=> Translations.ok_button_text;
+                    TooltipButton {
+                        horizontal-stretch: 1.0;
+                        has_icon: false;
+                        always_show_text: true;
                         primary: true;
-                        clicked => {
-                            diagnostic_popup.close();
-                        }
+                        text: Translations.ok_button_text;
+                        clicked => { diagnostic_popup.close(); }
                     }
                 }
             }
-        }
-    }
-
-    VerticalLayout {
-        vertical-stretch: 1.0;
-        alignment: center;
-        spacing: 12px;
-
-        HorizontalLayout {
-            alignment: center;
-            Rectangle {
-                width: 210px;
-                height: 210px;
-                border-radius: 24px;
-                border-width: 2px;
-                border-color: ColorPalette.card_border;
-                clip: true;
-
-                img := Image {
-                    width: parent.width;
-                    height: parent.height;
-                    source: @image-url("../../icons/custom_logo.png");
-                    image-fit: ImageFit.cover;
-                }
-            }
-        }
-
-        Text {
-            text: "可乐饼清理大师";
-            horizontal-alignment: center;
-            font-size: 26px;
-            font-weight: FontSizes.bold_weight;
-        }
-
-        Text {
-            text: "v12.0.2";
-            horizontal-alignment: center;
-            font-size: FontSizes.header;
-            color: ColorPalette.hint_color;
-        }
-
-        Text {
-            text: "2020 - 2026  Rafał Mikrut(qarmin)";
-            horizontal-alignment: center;
-            font-size: FontSizes.normal;
-            color: ColorPalette.hint_color;
-        }
-
-        Text {
-            text <=> Translations.motto_text;
-            horizontal-alignment: center;
-            font-size: FontSizes.normal;
-            wrap: TextWrap.word-wrap;
         }
     }
 
     callback other_apps_clicked();
 
     VerticalLayout {
-        spacing: 6px;
-        padding-bottom: 6px;
+        padding: 20px;
+        spacing: 14px;
 
-        HorizontalLayout {
-            spacing: 6px;
-            height: 34px;
-            Rectangle {
-                horizontal-stretch: 1.0;
-                clip: true;
-                Button {
-                    width: 100%;
-                    height: 100%;
-                    text <=> Translations.repository_text;
-                    clicked => {
-                        Callabler.open_link("https://github.com/qarmin/czkawka");
+        VerticalLayout {
+            vertical-stretch: 1.0;
+            alignment: center;
+            spacing: 12px;
+
+            // Luminous Teal Halo Hero Logo
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 196px;
+                    height: 196px;
+                    border-radius: 30px;
+                    background: ColorPalette.accent_teal_soft;
+                    border-width: 1.5px;
+                    border-color: ColorPalette.accent_teal_border;
+
+                    Rectangle {
+                        x: 8px;
+                        y: 8px;
+                        width: parent.width - 16px;
+                        height: parent.height - 16px;
+                        border-radius: 22px;
+                        border-width: 1px;
+                        border-color: ColorPalette.card_border;
+                        clip: true;
+
+                        img := Image {
+                            width: parent.width;
+                            height: parent.height;
+                            source: @image-url("../../icons/custom_logo.png");
+                            image-fit: ImageFit.cover;
+                        }
                     }
                 }
             }
 
-            Rectangle {
-                horizontal-stretch: 1.0;
-                clip: true;
-                Button {
-                    width: 100%;
-                    height: 100%;
-                    text <=> Translations.instruction_text;
-                    clicked => {
-                        Callabler.open_link("https://github.com/qarmin/czkawka/blob/master/instructions/Instruction.md");
+            Text {
+                text: "可乐饼清理大师";
+                horizontal-alignment: center;
+                font-size: 26px;
+                font-weight: FontSizes.bold_weight;
+                color: ColorPalette.text_primary;
+            }
+
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 26px;
+                    border-radius: 13px;
+                    background: ColorPalette.badge_bg;
+                    border-width: 1px;
+                    border-color: ColorPalette.badge_border;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        Text {
+                            text: "v12.0.2 · Rust + Slint 极速版";
+                            color: ColorPalette.badge_fg;
+                            font-size: FontSizes.small;
+                            font-weight: FontSizes.bold_weight;
+                            vertical-alignment: center;
+                        }
                     }
                 }
+            }
+
+            Text {
+                text: "基于开源 Czkawka / Krokiet (2020 - 2026 Rafał Mikrut)";
+                horizontal-alignment: center;
+                font-size: FontSizes.small;
+                color: ColorPalette.hint_color;
+            }
+
+            Text {
+                text <=> Translations.motto_text;
+                horizontal-alignment: center;
+                font-size: FontSizes.normal;
+                color: ColorPalette.text_secondary;
+                wrap: TextWrap.word-wrap;
             }
         }
 
-        HorizontalLayout {
-            spacing: 6px;
-            height: 34px;
-            Rectangle {
-                horizontal-stretch: 1.0;
-                clip: true;
-                Button {
-                    width: 100%;
-                    height: 100%;
-                    text <=> Translations.translation_text;
-                    clicked => {
-                        Callabler.open_link("https://crowdin.com/project/czkawka");
-                    }
+        VerticalLayout {
+            spacing: 8px;
+
+            HorizontalLayout {
+                spacing: 8px;
+                TooltipButton {
+                    horizontal-stretch: 1.0;
+                    has_icon: false;
+                    always_show_text: true;
+                    text: Translations.repository_text;
+                    clicked => { Callabler.open_link("https://github.com/imaikemen/CokePieCleaner"); }
+                }
+
+                TooltipButton {
+                    horizontal-stretch: 1.0;
+                    has_icon: false;
+                    always_show_text: true;
+                    text: Translations.instruction_text;
+                    clicked => { Callabler.open_link("https://github.com/qarmin/czkawka/blob/master/instructions/Instruction.md"); }
                 }
             }
 
-            Rectangle {
-                horizontal-stretch: 1.0;
-                clip: true;
-                Button {
-                    width: 100%;
-                    height: 100%;
-                    text <=> Translations.build_info_diagnostic_button_text;
-                    clicked => {
-                        diagnostic_popup.show();
-                    }
+            HorizontalLayout {
+                spacing: 8px;
+                TooltipButton {
+                    horizontal-stretch: 1.0;
+                    has_icon: false;
+                    always_show_text: true;
+                    text: Translations.translation_text;
+                    clicked => { Callabler.open_link("https://crowdin.com/project/czkawka"); }
+                }
+
+                TooltipButton {
+                    horizontal-stretch: 1.0;
+                    has_icon: false;
+                    always_show_text: true;
+                    primary: true;
+                    text: Translations.build_info_diagnostic_button_text;
+                    clicked => { diagnostic_popup.show(); }
                 }
             }
         }
     }
-
 }

@@ -12,136 +12,175 @@ component DirectoriesPanel inherits HorizontalLayout {
     callback file_choose_requested(bool);
     callback show_manual_add_dialog(bool);
 
-    spacing: 6px;
+    spacing: 8px;
 
-    // Included directories
-    VerticalLayout {
-        horizontal-stretch: 1.0;
-        padding-top: 4px;
-        HorizontalLayout {
-            spacing: 4px;
-            TooltipButton {
-                compact: true;
-                always_show_text: true;
-                text: Translations.ux_add_folder_btn_text;
-                tooltip_text: Translations.tip_add_inc_folder;
-                icon: @image-url("../../icons/krokiet_folder_add.svg");
-                clicked => {
-                    folder_choose_requested(true);
-                }
-            }
-            TooltipButton {
-                compact: true;
-                always_show_text: true;
-                text: Translations.ux_add_file_btn_text;
-                tooltip_text: Translations.tip_add_inc_file;
-                icon: @image-url("../../icons/krokiet_file_add.svg");
-                clicked => {
-                    file_choose_requested(true);
-                }
-            }
-
-            Rectangle {
-                horizontal-stretch: 1.0;
-                Text {
-                    text <=> Translations.included_paths_text;
-                    font-size: FontSizes.normal;
-                    font-weight: FontSizes.bold_weight;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-
-            TooltipButton {
-                compact: true;
-                always_show_text: true;
-                text: Translations.ux_manual_add_btn_text;
-                tooltip_text: Translations.tip_manual_inc;
-                icon: @image-url("../../icons/krokiet_manual_add.svg");
-                clicked => {
-                    show_manual_add_dialog(true);
-                }
-            }
-        }
-
-        Rectangle {
-            height: 4px;
-        }
-
-        included_list := IncludedPaths { }
-    }
-
+    // Included directories card
     Rectangle {
-        width: 2px;
-        horizontal-stretch: 0.0;
-        background: ColorPalette.line_item_color;
-    }
-
-    // Excluded directories
-    VerticalLayout {
         horizontal-stretch: 1.0;
-        padding-top: 4px;
-        padding-right: 4px;
-        HorizontalLayout {
-            spacing: 4px;
-            TooltipButton {
-                compact: true;
-                always_show_text: true;
-                text: Translations.ux_add_folder_btn_text;
-                tooltip_text: Translations.tip_add_exc_folder;
-                icon: @image-url("../../icons/krokiet_folder_add.svg");
-                clicked => {
-                    folder_choose_requested(false);
+        background: ColorPalette.panel_bg;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: ColorPalette.card_border;
+
+        VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+
+            HorizontalLayout {
+                spacing: 6px;
+
+                TooltipButton {
+                    compact: true;
+                    always_show_text: true;
+                    text: Translations.ux_add_folder_btn_text;
+                    tooltip_text: Translations.tip_add_inc_folder;
+                    icon: @image-url("../../icons/krokiet_folder_add.svg");
+                    clicked => { folder_choose_requested(true); }
                 }
-            }
-            TooltipButton {
-                compact: true;
-                always_show_text: true;
-                text: Translations.ux_add_file_btn_text;
-                tooltip_text: Translations.tip_add_exc_file;
-                icon: @image-url("../../icons/krokiet_file_add.svg");
-                clicked => {
-                    file_choose_requested(false);
+                TooltipButton {
+                    compact: true;
+                    always_show_text: true;
+                    text: Translations.ux_add_file_btn_text;
+                    tooltip_text: Translations.tip_add_inc_file;
+                    icon: @image-url("../../icons/krokiet_file_add.svg");
+                    clicked => { file_choose_requested(true); }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1.0;
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        Rectangle {
+                            width: 7px;
+                            height: 7px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 4px;
+                            background: ColorPalette.accent_teal;
+                        }
+                        Text {
+                            text <=> Translations.included_paths_text;
+                            font-size: FontSizes.normal;
+                            font-weight: FontSizes.bold_weight;
+                            color: ColorPalette.text_primary;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                TooltipButton {
+                    compact: true;
+                    always_show_text: true;
+                    text: Translations.ux_manual_add_btn_text;
+                    tooltip_text: Translations.tip_manual_inc;
+                    icon: @image-url("../../icons/krokiet_manual_add.svg");
+                    clicked => { show_manual_add_dialog(true); }
                 }
             }
 
             Rectangle {
-                horizontal-stretch: 1.0;
-                Text {
-                    text <=> Translations.excluded_paths_text;
-                    font-size: FontSizes.normal;
-                    font-weight: FontSizes.bold_weight;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                height: 1px;
+                background: ColorPalette.divider_subtle;
+            }
+
+            included_list := IncludedPaths {
+                vertical-stretch: 1.0;
+            }
+        }
+    }
+
+    // Excluded directories card
+    Rectangle {
+        horizontal-stretch: 1.0;
+        background: ColorPalette.panel_bg;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: ColorPalette.card_border;
+
+        VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+
+            HorizontalLayout {
+                spacing: 6px;
+
+                TooltipButton {
+                    compact: true;
+                    always_show_text: true;
+                    text: Translations.ux_add_folder_btn_text;
+                    tooltip_text: Translations.tip_add_exc_folder;
+                    icon: @image-url("../../icons/krokiet_folder_add.svg");
+                    clicked => { folder_choose_requested(false); }
+                }
+                TooltipButton {
+                    compact: true;
+                    always_show_text: true;
+                    text: Translations.ux_add_file_btn_text;
+                    tooltip_text: Translations.tip_add_exc_file;
+                    icon: @image-url("../../icons/krokiet_file_add.svg");
+                    clicked => { file_choose_requested(false); }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1.0;
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        Rectangle {
+                            width: 7px;
+                            height: 7px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 4px;
+                            background: ColorPalette.accent_amber;
+                        }
+                        Text {
+                            text <=> Translations.excluded_paths_text;
+                            font-size: FontSizes.normal;
+                            font-weight: FontSizes.bold_weight;
+                            color: ColorPalette.text_primary;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                TooltipButton {
+                    compact: true;
+                    always_show_text: true;
+                    text: Translations.ux_manual_add_btn_text;
+                    tooltip_text: Translations.tip_manual_exc;
+                    icon: @image-url("../../icons/krokiet_manual_add.svg");
+                    clicked => { show_manual_add_dialog(false); }
                 }
             }
 
-            TooltipButton {
-                compact: true;
-                always_show_text: true;
-                text: Translations.ux_manual_add_btn_text;
-                tooltip_text: Translations.tip_manual_exc;
-                icon: @image-url("../../icons/krokiet_manual_add.svg");
-                clicked => {
-                    show_manual_add_dialog(false);
-                }
+            Rectangle {
+                height: 1px;
+                background: ColorPalette.divider_subtle;
+            }
+
+            excluded_list := ExcludedPaths {
+                vertical-stretch: 1.0;
             }
         }
-
-        Rectangle {
-            height: 4px;
-        }
-
-        excluded_list := ExcludedPaths { }
     }
 }
 
-component TextErrorsPanel inherits TextEdit {
-    height: 20px;
-    read-only: true;
-    wrap: TextWrap.no-wrap;
-    text <=> GuiState.info_text;
-    font-size: FontSizes.normal;
+component TextErrorsPanel inherits Rectangle {
+    background: ColorPalette.panel_bg;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: ColorPalette.card_border;
+
+    VerticalLayout {
+        padding: 6px;
+        TextEdit {
+            vertical-stretch: 1.0;
+            read-only: true;
+            wrap: TextWrap.no-wrap;
+            text <=> GuiState.info_text;
+            font-size: FontSizes.normal;
+        }
+    }
 }
 
 export component BottomPanel {
@@ -150,8 +189,9 @@ export component BottomPanel {
     callback file_choose_requested(bool);
     callback show_manual_add_dialog(bool);
     private property <bool> should_show: GuiState.active_tab != ActiveTab.About && bottom_panel_visibility != BottomPanelVisibility.NotVisible;
-    min-height: should_show ? 160px : 0px;
+    min-height: should_show ? 150px : 0px;
     min-width: should_show ? 400px : 0px;
+
     if should_show && bottom_panel_visibility == BottomPanelVisibility.Directories: DirectoriesPanel {
         width: parent.width;
         height: parent.height;

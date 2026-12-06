@@ -1,4 +1,4 @@
-import { Button, HorizontalBox, LineEdit, Palette, VerticalBox } from "std-widgets.slint";
+import { Palette } from "std-widgets.slint";
 import { FontSizes } from "globals/fonts.slint";
 import { LeftSidePanel } from "screens/left_side_panel.slint";
 import { MainList } from "screens/main_lists.slint";
@@ -38,6 +38,7 @@ export {Settings, Callabler, GuiState, Translations, Palette}
 
 export component MainWindow inherits Window {
     default-font-size: FontSizes.normal;
+    background: ColorPalette.window_bg;
 
     callback scan_stopping;
     callback scan_starting(ActiveTab);
@@ -48,20 +49,18 @@ export component MainWindow inherits Window {
     callback initialize_popup_sizes();
     callback processing_ended(string);
 
-    // Logic:
-    // Opening popup is done via Rust call
-    callback request_setup_action_popup(PopupRequest); // When opening popup we need to setup data in it, Slint -> Rust
-    callback show_action_popup(PopupRequest, string); // After setup, we can show popup - Rust -> Slint - string is choosed folder - to avoid having multiple callbacks, string will be empty for things that do not need it
-    callback show_rename_single_file_popup(int, string); // Single-row rename, Rust -> Slint - (row_idx, current_name) prefilled into the popup
-    callback show_error_popup(string); // Generic error message popup, Rust -> Slint
+    callback request_setup_action_popup(PopupRequest);
+    callback show_action_popup(PopupRequest, string);
+    callback show_rename_single_file_popup(int, string);
+    callback show_error_popup(string);
 
     title <=> Translations.main_window_title_text;
     icon: @image-url("../icons/custom_logo.png");
 
-    min-width: 640px;
-    preferred-width: 1220px;
-    min-height: 460px;
-    preferred-height: 760px;
+    min-width: 720px;
+    preferred-width: 1180px;
+    min-height: 500px;
+    preferred-height: 700px;
     in-out property <string> text_summary_text: "";
     in-out property <bool> stop_requested: false;
     in-out property <bool> scanning: false;
@@ -86,10 +85,15 @@ export component MainWindow inherits Window {
     in-out property <[SingleMainListModel]> exif_remover_model: [];
     in-out property <[SingleMainListModel]> video_optimizer_model: [];
 
-    VerticalBox {
-        HorizontalBox {
+    VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+
+        HorizontalLayout {
             vertical-stretch: 1.0;
             preferred-height: 300px;
+            spacing: 8px;
+
             LeftSidePanel {
                 horizontal-stretch: 0.0;
                 changed_active_tab() => {
@@ -100,78 +104,98 @@ export component MainWindow inherits Window {
 
             VerticalLayout {
                 horizontal-stretch: 1.0;
-                min_width: 300px;
-                spacing: 4px;
+                min-width: 320px;
+                spacing: 8px;
 
+                // Futuristic Top Command & View Switcher Bar
                 Rectangle {
-                    height: 36px;
-                    background: ColorPalette.status_bar_bg;
-                    border-radius: 6px;
+                    height: 44px;
+                    background: ColorPalette.panel_bg;
+                    border-radius: 10px;
                     border-width: 1px;
                     border-color: ColorPalette.card_border;
 
                     HorizontalLayout {
-                        padding-left: 6px;
-                        padding-right: 6px;
-                        spacing: 6px;
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 8px;
 
-                        if GuiState.is_tool_tab_active: TooltipButton {
-                            compact: true;
-                            always_show_text: true;
-                            has_icon: false;
-                            y: (parent.height - self.height) / 2;
-                            checked: GuiState.view_mode == ViewMode.ThumbnailList;
-                            text: Translations.ux_view_thumb_list_text;
-                            tooltip_text: Translations.tip_view_thumb_list;
-                            clicked => { GuiState.view_mode = ViewMode.ThumbnailList; }
-                        }
-
-                        if GuiState.is_tool_tab_active: TooltipButton {
-                            compact: true;
-                            always_show_text: true;
-                            has_icon: false;
-                            y: (parent.height - self.height) / 2;
-                            checked: GuiState.view_mode == ViewMode.Gallery;
-                            text: Translations.ux_view_gallery_text;
-                            tooltip_text: Translations.tip_view_gallery;
-                            clicked => { GuiState.view_mode = ViewMode.Gallery; }
-                        }
-
-                        if GuiState.is_tool_tab_active: TooltipButton {
-                            compact: true;
-                            always_show_text: true;
-                            has_icon: false;
-                            y: (parent.height - self.height) / 2;
-                            checked: GuiState.view_mode == ViewMode.CompactList;
-                            text: Translations.ux_view_compact_list_text;
-                            tooltip_text: Translations.tip_view_compact_list;
-                            clicked => { GuiState.view_mode = ViewMode.CompactList; }
-                        }
-
-                        if !GuiState.is_tool_tab_active: Text {
-                            text: GuiState.active_tab == ActiveTab.About
-                                ? Translations.ux_about_btn_text
-                                : Translations.ux_settings_btn_text;
-                            font-size: FontSizes.normal;
-                            font-weight: FontSizes.bold_weight;
-                            vertical-alignment: center;
-                        }
-
+                        // Segmented Pill View Mode Tray
                         if GuiState.is_tool_tab_active: Rectangle {
-                            width: 1px;
-                            height: 18px;
+                            height: 32px;
                             y: (parent.height - self.height) / 2;
-                            background: ColorPalette.card_border;
+                            border-radius: 8px;
+                            background: ColorPalette.inset_bg;
+                            border-width: 1px;
+                            border-color: ColorPalette.divider_subtle;
+
+                            HorizontalLayout {
+                                padding: 2px;
+                                spacing: 3px;
+
+                                TooltipButton {
+                                    compact: true;
+                                    always_show_text: true;
+                                    has_icon: false;
+                                    checked: GuiState.view_mode == ViewMode.ThumbnailList;
+                                    text: Translations.ux_view_thumb_list_text;
+                                    tooltip_text: Translations.tip_view_thumb_list;
+                                    clicked => { GuiState.view_mode = ViewMode.ThumbnailList; }
+                                }
+
+                                TooltipButton {
+                                    compact: true;
+                                    always_show_text: true;
+                                    has_icon: false;
+                                    checked: GuiState.view_mode == ViewMode.Gallery;
+                                    text: Translations.ux_view_gallery_text;
+                                    tooltip_text: Translations.tip_view_gallery;
+                                    clicked => { GuiState.view_mode = ViewMode.Gallery; }
+                                }
+
+                                TooltipButton {
+                                    compact: true;
+                                    always_show_text: true;
+                                    has_icon: false;
+                                    checked: GuiState.view_mode == ViewMode.CompactList;
+                                    text: Translations.ux_view_compact_list_text;
+                                    tooltip_text: Translations.tip_view_compact_list;
+                                    clicked => { GuiState.view_mode = ViewMode.CompactList; }
+                                }
+                            }
                         }
 
+                        if !GuiState.is_tool_tab_active: HorizontalLayout {
+                            spacing: 8px;
+                            Rectangle {
+                                width: 8px;
+                                height: 8px;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 4px;
+                                background: ColorPalette.accent_teal;
+                            }
+                            Text {
+                                text: GuiState.active_tab == ActiveTab.About
+                                    ? Translations.ux_about_btn_text
+                                    : Translations.ux_settings_btn_text;
+                                color: ColorPalette.text_primary;
+                                font-size: FontSizes.normal;
+                                font-weight: FontSizes.bold_weight;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        // VaultPass-style Glowing Checked Count Pill
                         if GuiState.is_tool_tab_active && GuiState.active_tab_checked_count > 0: Rectangle {
-                            height: 24px;
+                            height: 26px;
                             y: (parent.height - self.height) / 2;
-                            border-radius: 12px;
+                            border-radius: 13px;
                             background: ColorPalette.badge_bg;
+                            border-width: 1px;
+                            border-color: ColorPalette.badge_border;
                             HorizontalLayout {
-                                padding-left: 10px;
-                                padding-right: 10px;
+                                padding-left: 11px;
+                                padding-right: 11px;
                                 Text {
                                     text: Translations.ux_checked_count_prefix + GuiState.active_tab_checked_count;
                                     color: ColorPalette.badge_fg;
@@ -202,11 +226,12 @@ export component MainWindow inherits Window {
                             overflow: elide;
                         }
 
-                        Button {
-                            height: 28px;
+                        TooltipButton {
+                            horizontal-stretch: 0.0;
+                            compact: true;
+                            always_show_text: true;
                             y: (parent.height - self.height) / 2;
                             icon: @image-url("../icons/krokiet_compare_back.svg");
-                            colorize-icon: true;
                             text: Translations.compare_back_text;
                             clicked => {
                                 if (GuiState.compare_visible) {
@@ -237,7 +262,7 @@ export component MainWindow inherits Window {
                     vertical-stretch: 1.0;
                     main_list := MainList {
                         x: 0;
-                        width: preview_or_tool_settings.visible ? (tool_settings.visible ? parent.width * 0.56 : parent.width * 0.62) : parent.width;
+                        width: preview_or_tool_settings.visible ? (tool_settings.visible ? parent.width * 0.56 : parent.width * 0.63) : parent.width;
                         height: parent.height;
                         horizontal-stretch: 0.5;
                         working: root.scanning || root.processing;
@@ -268,28 +293,29 @@ export component MainWindow inherits Window {
                     preview_or_tool_settings := Rectangle {
                         visible: (GuiState.preview_visible || tool_settings.visible) && GuiState.is_tool_tab_active;
                         height: parent.height;
-                        x: main_list.width + 4px;
-                        width: self.visible ? max(0px, parent.width - main_list.width - 4px) : 0px;
+                        x: main_list.width + 8px;
+                        width: self.visible ? max(0px, parent.width - main_list.width - 8px) : 0px;
 
                         if GuiState.preview_visible && !tool_settings.visible: Rectangle {
                             width: parent.width;
                             height: parent.height;
-                            background: ColorPalette.status_bar_bg;
-                            border-radius: 6px;
+                            background: ColorPalette.panel_bg;
+                            border-radius: 12px;
                             border-width: 1px;
                             border-color: ColorPalette.card_border;
 
                             VerticalLayout {
-                                padding: 6px;
-                                spacing: 6px;
+                                padding: 10px;
+                                spacing: 8px;
 
                                 HorizontalLayout {
-                                    height: 28px;
-                                    spacing: 4px;
+                                    height: 30px;
+                                    spacing: 6px;
 
                                     Text {
                                         horizontal-stretch: 1.0;
                                         text: GuiState.preview_file_name;
+                                        color: ColorPalette.text_primary;
                                         font-size: FontSizes.normal;
                                         font-weight: FontSizes.bold_weight;
                                         vertical-alignment: center;
@@ -308,6 +334,7 @@ export component MainWindow inherits Window {
                                         compact: true;
                                         always_show_text: true;
                                         has_icon: false;
+                                        primary: true;
                                         text: Translations.ux_preview_open_folder_text;
                                         clicked => { Callabler.row_open_parent_item_with_index(GuiState.preview_row_idx); }
                                     }
@@ -331,7 +358,9 @@ export component MainWindow inherits Window {
                                 Rectangle {
                                     vertical-stretch: 1.0;
                                     background: ColorPalette.thumb_slot_bg;
-                                    border-radius: 5px;
+                                    border-radius: 8px;
+                                    border-width: 1px;
+                                    border-color: ColorPalette.thumb_slot_border;
                                     clip: true;
 
                                     Preview {
@@ -344,10 +373,21 @@ export component MainWindow inherits Window {
                             }
                         }
 
-                        tool_settings := ToolSettings {
-                            height: parent.height;
-                            width: parent.width;
+                        Rectangle {
                             visible: GuiState.visible_tool_settings && GuiState.available_subsettings;
+                            width: parent.width;
+                            height: parent.height;
+                            background: ColorPalette.panel_bg;
+                            border-radius: 12px;
+                            border-width: 1px;
+                            border-color: ColorPalette.card_border;
+                            clip: true;
+
+                            tool_settings := ToolSettings {
+                                height: parent.height;
+                                width: parent.width;
+                                visible: GuiState.visible_tool_settings && GuiState.available_subsettings;
+                            }
                         }
                     }
                 }
@@ -386,7 +426,7 @@ export component MainWindow inherits Window {
             scan_starting(item) => {
                 text_summary_text = Translations.searching_text;
                 root.scan_starting(item);
-                main_list.scan_started(); // Need to clear sorting state
+                main_list.scan_started();
             }
             show_select_popup(x_offset, y_offset) => {
                 select_popup_window.x_offset = x_offset;
@@ -403,19 +443,55 @@ export component MainWindow inherits Window {
             }
         }
 
-        HorizontalLayout {
-            spacing: 5px;
-            text_summary := LineEdit {
-                text: text_summary_text;
-                read-only: true;
-                font-size: FontSizes.normal;
-            }
+        // Futuristic HUD Status Strip
+        Rectangle {
+            height: 32px;
+            background: ColorPalette.panel_bg;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: ColorPalette.divider_subtle;
 
-            Text {
-                font-size: FontSizes.normal;
-                text: "可乐饼\n12.0.2";
-                vertical-alignment: center;
-                horizontal-alignment: center;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 10px;
+                spacing: 8px;
+
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 4px;
+                    background: (root.scanning || root.processing) ? ColorPalette.accent_amber : ColorPalette.accent_teal;
+                }
+
+                Text {
+                    horizontal-stretch: 1.0;
+                    text: text_summary_text != "" ? text_summary_text : "就绪 · 添加目录后点击「扫描」即可开始极速检索";
+                    color: text_summary_text != "" ? ColorPalette.text_primary : ColorPalette.hint_color;
+                    font-size: FontSizes.small;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                Rectangle {
+                    height: 20px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 10px;
+                    background: ColorPalette.badge_bg;
+                    border-width: 1px;
+                    border-color: ColorPalette.badge_border;
+                    HorizontalLayout {
+                        padding-left: 9px;
+                        padding-right: 9px;
+                        Text {
+                            font-size: 11px;
+                            font-weight: FontSizes.bold_weight;
+                            color: ColorPalette.badge_fg;
+                            text: "可乐饼清理大师 · v12.0.2";
+                            vertical-alignment: center;
+                        }
+                    }
+                }
             }
         }
 
@@ -444,8 +520,8 @@ export component MainWindow inherits Window {
     select_popup_window := PopupSelectResults {
         property <length> x_offset: 0;
         property <length> y_offset: 0;
-        x: max(parent.x, parent.x + x_offset - self.item_width / 2.0);
-        y: parent.y + y_offset - self.all_items_height - 5px;
+        x: max(10px, min(x_offset - self.item_width / 2.0, root.width - self.item_width - 10px));
+        y: max(10px, y_offset - self.all_items_height - 8px);
         height: root.height;
         width: root.width;
         open_custom_select_popup() => {
@@ -510,8 +586,8 @@ export component MainWindow inherits Window {
     sort_popup_window := PopupSortResults {
         property <length> x_offset: 0;
         property <length> y_offset: 0;
-        x: max(parent.x, parent.x + x_offset - self.item_width / 2.0);
-        y: parent.y + y_offset - self.all_items_height - 5px;
+        x: max(10px, min(x_offset - self.item_width / 2.0, root.width - self.item_width - 10px));
+        y: max(10px, y_offset - self.all_items_height - 8px);
         height: root.height;
         width: root.width;
     }
@@ -604,21 +680,21 @@ export component MainWindow inherits Window {
     if GuiState.hover_tooltip_visible && GuiState.hover_tooltip_text != "": Rectangle {
         z: 900;
         property <length> tip_w: min(root.width - 24px, max(120px, tip_text.preferred-width + 24px));
-        property <length> tip_h: tip_text.preferred-height + 14px;
+        property <length> tip_h: tip_text.preferred-height + 16px;
         width: tip_w;
         height: tip_h;
         x: max(10px, min(GuiState.hover_tooltip_x + (GuiState.hover_tooltip_anchor_w - tip_w) / 2, root.width - tip_w - 10px));
         y: GuiState.hover_tooltip_y > tip_h + 12px
-            ? GuiState.hover_tooltip_y - tip_h - 6px
-            : GuiState.hover_tooltip_y + GuiState.hover_tooltip_anchor_h + 6px;
+            ? GuiState.hover_tooltip_y - tip_h - 8px
+            : GuiState.hover_tooltip_y + GuiState.hover_tooltip_anchor_h + 8px;
         background: ColorPalette.tooltip_bg;
-        border-radius: 6px;
+        border-radius: 8px;
         border-width: 1px;
         border-color: ColorPalette.tooltip_border;
 
         tip_text := Text {
             x: 12px;
-            y: 7px;
+            y: 8px;
             width: parent.width - 24px;
             text: GuiState.hover_tooltip_text;
             color: ColorPalette.tooltip_fg;
@@ -635,7 +711,6 @@ export component MainWindow inherits Window {
         background: ColorPalette.scrim_background_color;
         z: 1000;
 
-        // Absorb all keyboard events so nothing behind the overlay can be triggered
         fs := FocusScope {
             x: 0; y: 0;
             width: parent.width;
@@ -645,7 +720,6 @@ export component MainWindow inherits Window {
             key-released(event) => { EventResult.accept }
         }
 
-        // Absorb all pointer/mouse events so nothing behind the overlay can be clicked
         TouchArea {
             x: 0; y: 0;
             width: parent.width;

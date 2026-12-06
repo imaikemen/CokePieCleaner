@@ -1,7 +1,7 @@
-import { Button } from "std-widgets.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { Translations } from "../globals/translations.slint";
 import { FontSizes } from "../globals/fonts.slint";
+import { TooltipButton } from "tooltip_button.slint";
 
 export component PopupBase inherits PopupWindow {
     in-out property <string> title_text: "TODO - needs to be changed";
@@ -19,45 +19,61 @@ export component PopupBase inherits PopupWindow {
     rect := Rectangle {
         width: 100%;
         height: 100%;
-        border-radius: 10px;
+        border-radius: 12px;
         border-color: ColorPalette.popup_border_color;
-        border-width: 2px;
+        border-width: 1.5px;
         background: ColorPalette.popup_background;
         clip: true;
         vlayout := VerticalLayout {
             Rectangle {
+                height: 38px;
                 background: ColorPalette.popup_background_title_line;
 
                 Text {
-                    vertical-stretch: 0.0;
-                    min-height: 30px;
+                    width: parent.width;
+                    height: parent.height;
                     text <=> title_text;
+                    color: ColorPalette.text_primary;
                     vertical-alignment: center;
                     horizontal-alignment: center;
                     font-size: FontSizes.normal;
+                    font-weight: FontSizes.bold_weight;
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: ColorPalette.divider_subtle;
                 }
             }
 
             @children
 
             HorizontalLayout {
-                padding: 10px;
-                Button {
-                    enabled <=> enabled_ok_button;
-                    text <=> ok_text;
-                    primary: true;
+                padding: 12px;
+                spacing: 10px;
+
+                if show_cancel_button: TooltipButton {
+                    horizontal-stretch: 1.0;
+                    has_icon: false;
+                    always_show_text: true;
+                    text: cancel_text;
                     clicked => {
                         root.close();
-                        ok_clicked();
                     }
                 }
 
-                Rectangle { }
-
-                if show_cancel_button: Button {
-                    text <=> cancel_text;
+                TooltipButton {
+                    horizontal-stretch: 1.0;
+                    has_icon: false;
+                    always_show_text: true;
+                    primary: true;
+                    enabled: enabled_ok_button;
+                    text: ok_text;
                     clicked => {
                         root.close();
+                        ok_clicked();
                     }
                 }
             }

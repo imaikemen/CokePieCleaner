@@ -18,23 +18,23 @@ export component TooltipButton inherits Rectangle {
 
     private property <bool> show_text: root.text != "" && (root.always_show_text || !Settings.show_only_icons);
 
-    height: root.compact ? 26px : 32px;
-    border-radius: 6px;
+    height: root.compact ? 28px : 34px;
+    border-radius: root.compact ? 7px : 8px;
     border-width: 1px;
     border-color: !root.enabled ? ColorPalette.btn_disabled_border
-        : root.checked ? ColorPalette.btn_checked_border
         : root.primary ? ColorPalette.btn_primary_border
+        : root.checked ? ColorPalette.btn_checked_border
         : root.danger ? (touch.has-hover ? ColorPalette.btn_danger_hover_border : ColorPalette.btn_danger_border)
         : (touch.has-hover ? ColorPalette.btn_hover_border : ColorPalette.btn_border);
     background: !root.enabled ? ColorPalette.btn_disabled_bg
         : touch.pressed ? (root.primary ? ColorPalette.btn_primary_pressed : root.danger ? ColorPalette.btn_danger_pressed : ColorPalette.btn_pressed_bg)
-        : root.checked ? ColorPalette.btn_checked_bg
         : root.primary ? (touch.has-hover ? ColorPalette.btn_primary_hover : ColorPalette.btn_primary_bg)
+        : root.checked ? ColorPalette.btn_checked_bg
         : root.danger ? (touch.has-hover ? ColorPalette.btn_danger_hover : ColorPalette.btn_danger_bg)
         : (touch.has-hover ? ColorPalette.btn_hover_bg : ColorPalette.btn_bg);
 
-    animate background { duration: 100ms; }
-    animate border-color { duration: 100ms; }
+    animate background { duration: 120ms; easing: ease-out; }
+    animate border-color { duration: 120ms; easing: ease-out; }
 
     property <bool> _hovered: touch.has-hover;
     changed _hovered => {
@@ -60,21 +60,25 @@ export component TooltipButton inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: root.compact ? 6px : 8px;
-        padding-right: root.compact ? 6px : 8px;
-        spacing: root.show_text && root.has_icon ? 5px : 0px;
+        padding-left: root.compact ? 9px : 11px;
+        padding-right: root.compact ? 9px : 11px;
+        spacing: root.show_text && root.has_icon ? 6px : 0px;
         alignment: center;
 
-        if root.has_icon: Image {
-            width: root.compact ? 14px : 16px;
-            height: root.compact ? 14px : 16px;
-            source: root.icon;
-            image-fit: ImageFit.contain;
-            colorize: !root.enabled ? ColorPalette.btn_disabled_fg
-                : (root.primary || root.checked) ? ColorPalette.btn_accent_fg
-                : root.danger ? ColorPalette.btn_danger_fg
-                : ColorPalette.btn_fg;
-            vertical-alignment: center;
+        if root.has_icon: Rectangle {
+            width: root.compact ? 14px : 15px;
+            Image {
+                width: parent.width;
+                height: root.compact ? 14px : 15px;
+                y: (parent.height - self.height) / 2;
+                source: root.icon;
+                image-fit: ImageFit.contain;
+                colorize: !root.enabled ? ColorPalette.btn_disabled_fg
+                    : root.primary ? ColorPalette.btn_primary_fg
+                    : root.checked ? ColorPalette.btn_checked_fg
+                    : root.danger ? ColorPalette.btn_danger_fg
+                    : ColorPalette.btn_fg;
+            }
         }
 
         if root.show_text: Text {
@@ -82,7 +86,8 @@ export component TooltipButton inherits Rectangle {
             font-size: root.compact ? FontSizes.small : FontSizes.normal;
             font-weight: (root.primary || root.checked) ? FontSizes.bold_weight : FontSizes.bold_light;
             color: !root.enabled ? ColorPalette.btn_disabled_fg
-                : (root.primary || root.checked) ? ColorPalette.btn_accent_fg
+                : root.primary ? ColorPalette.btn_primary_fg
+                : root.checked ? ColorPalette.btn_checked_fg
                 : root.danger ? ColorPalette.btn_danger_fg
                 : ColorPalette.btn_fg;
             vertical-alignment: center;

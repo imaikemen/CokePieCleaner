@@ -27,22 +27,33 @@ resolver = "3"
 #slint-build = { git = "https://github.com/slint-ui/slint.git" }
 
 [profile.release]
-# panic = "unwind" in opposite to "abort", allows to catch panic!()
-# Since Czkawka parse different types of files with few libraries, it is possible
-# that some files will cause crash, so at this moment I don't recommend to use "abort"
-# until you are ready to occasional crashes
+# Tier-1 lossless size optimization:
+# Keeps panic = "unwind" so czkawka_core's panic::catch_unwind still protects against
+# malformed files, while eliminating binary bloat via Fat LTO + opt-level="z" + strip.
 panic = "unwind"
+overflow-checks = false
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+debug = false
 
-# Should find more panics, that now are hidden from user - in long term it should decrease bugs in app
-# It may cause some crashes, that are not handled via panic::catch_unwind, so feel free to disable it, if you want
-overflow-checks = true
-
-# LTO setting is disabled by default, because release mode is usually needed to develop app and compilation with LTO would take a lot of time
-# But it is used to optimize release builds(and probably also in CI, where time is not so important as in local development)
-# Fat lto, generates a lot smaller executable than thin lto
-# Also using codegen-units = 1, to generate smaller binaries
-#lto = "fat"
-#codegen-units = 1
+# Keep compute-heavy scanning, hashing and image-resizing crates at maximum speed (opt-level = 3)
+# so scan speed stays virtually identical while UI / GPU / cold codec code shrinks dramatically.
+[profile.release.package.blake3]
+opt-level = 3
+[profile.release.package.crc32fast]
+opt-level = 3
+[profile.release.package.xxhash-rust]
+opt-level = 3
+[profile.release.package.hamming-bitwise-fast]
+opt-level = 3
+[profile.release.package.fast_image_resize]
+opt-level = 3
+[profile.release.package.image_hasher]
+opt-level = 3
+[profile.release.package.czkawka_core]
+opt-level = 3
 
 # Optimize all dependencies except application/workspaces, even in debug builds to get reasonable performance e.g. when opening images
 [profile.dev.package."*"] # OPT PACKAGES
@@ -52,6 +63,9 @@ opt-level = 3 # OPT PACKAGES
 inherits = "release"
 incremental = true
 overflow-checks = true
+opt-level = 2
+lto = "off"
+codegen-units = 16
 debug = false
 strip = true
 

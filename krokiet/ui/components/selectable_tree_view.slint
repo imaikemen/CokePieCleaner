@@ -1,4 +1,4 @@
-import { CheckBox, ListView, ScrollView, VerticalBox } from "std-widgets.slint";
+import { CheckBox, ListView, ScrollView } from "std-widgets.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { LoadImagePreviewRequest, SingleMainListModel, SortColumnMode, ViewMode } from "../globals/common.slint";
@@ -27,8 +27,8 @@ export component SelectableTableView inherits Rectangle {
 
     private property <bool> is_gallery: GuiState.view_mode == ViewMode.Gallery;
     private property <bool> show_inline_thumb: GuiState.view_mode == ViewMode.ThumbnailList;
-    private property <length> thumb_col_width: show_inline_thumb ? 62px : 0px;
-    out property <length> item_height: GuiState.view_mode == ViewMode.ThumbnailList ? 60px : 26px;
+    private property <length> thumb_col_width: show_inline_thumb ? 64px : 0px;
+    out property <length> item_height: GuiState.view_mode == ViewMode.ThumbnailList ? 62px : 30px;
 
     in-out property <SortColumnMode> sort_column_mode: SortColumnMode.None;
     in-out property <int> sort_column_idx: -1;
@@ -44,12 +44,18 @@ export component SelectableTableView inherits Rectangle {
     private property <int> list_drag_min_idx: -1;
     private property <int> list_drag_max_idx: -1;
 
-    // Gallery grid geometry & drag-to-select state
-    private property <length> card_w: 184px;
-    private property <length> card_h: 214px;
-    private property <length> card_gap: 8px;
+    // Gallery grid geometry & scroll-preservation state
+    private property <length> card_w: 186px;
+    private property <length> card_h: 218px;
+    private property <length> card_gap: 10px;
+    private property <int> values_len: root.values.length;
     private property <int> gallery_cols: max(1, floor((max(200px, self.width - 28px)) / (card_w + card_gap)));
-    private property <int> gallery_rows: (!is_gallery || root.values.length == 0) ? 0 : floor((root.values.length + gallery_cols - 1) / gallery_cols);
+    // Decoupled from per-row model.set_row_data mutations so checking/focusing cards never resets ListView scroll!
+    private property <int> stable_gallery_rows: 0;
+    private property <int> prev_gallery_cols: 1;
+    private property <int> gallery_anchor_idx: -1;
+    private property <length> saved_gallery_scroll_y: 0px;
+    private property <bool> pending_gallery_scroll_restore: false;
 
     private property <bool> gal_dragging: false;
     private property <bool> gal_drag_uncheck: false;
@@ -62,82 +68,200 @@ export component SelectableTableView inherits Rectangle {
     private property <int> gal_drag_min_col: -1;
     private property <int> gal_drag_max_col: -1;
 
-    out property <length> list_view_width: max(self.width - 25px, thumb_col_width + column_sizes[0] + column_sizes[1] + column_sizes[2] + column_sizes[3] + column_sizes[4] + column_sizes[5] + column_sizes[6] + column_sizes[7] + column_sizes[8] + column_sizes[9] + column_sizes[10] + column_sizes[11] + column_sizes[12]);
+    out property <length> list_view_width: max(self.width - 20px, thumb_col_width + column_sizes[0] + column_sizes[1] + column_sizes[2] + column_sizes[3] + column_sizes[4] + column_sizes[5] + column_sizes[6] + column_sizes[7] + column_sizes[8] + column_sizes[9] + column_sizes[10] + column_sizes[11] + column_sizes[12]);
+
+    background: ColorPalette.panel_bg;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: ColorPalette.card_border;
+    clip: true;
+
+    // One-frame post-layout restore timer for when gallery_cols / preview pane resizes the ListView
+    gallery_scroll_restore_timer := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if (pending_gallery_scroll_restore) {
+                pending_gallery_scroll_restore = false;
+                restore_gallery_scroll_to_anchor();
+            }
+        }
+    }
+
+    function compute_target_gallery_rows() -> int {
+        if (!is_gallery || root.values.length == 0) {
+            return 0;
+        }
+        return floor((root.values.length + gallery_cols - 1) / gallery_cols);
+    }
+
+    function restore_gallery_scroll_to_anchor() {
+        if (!is_gallery || stable_gallery_rows <= 0) {
+            return;
+        }
+        let max_scroll = max(0px, stable_gallery_rows * (card_h + card_gap) - gallery_list.height + 16px);
+        if (gallery_anchor_idx >= 0 && gallery_anchor_idx < root.values.length) {
+            let target_row = floor(gallery_anchor_idx / gallery_cols);
+            let target_top = target_row * (card_h + card_gap);
+            // Keep selected card comfortably visible (~25% from top) instead of jumping to top
+            let desired_offset = max(0px, min(target_top - max(0px, (gallery_list.height - card_h) * 0.25), max_scroll));
+            gallery_list.viewport-y = -desired_offset;
+            saved_gallery_scroll_y = gallery_list.viewport-y;
+        } else if (saved_gallery_scroll_y < 0px) {
+            let clamped = max(0px, min(-saved_gallery_scroll_y, max_scroll));
+            gallery_list.viewport-y = -clamped;
+            saved_gallery_scroll_y = gallery_list.viewport-y;
+        }
+    }
+
+    function sync_gallery_rows(preserve_scroll: bool) {
+        let new_rows = compute_target_gallery_rows();
+        if (preserve_scroll && is_gallery && gallery_list.viewport-y < 0px) {
+            saved_gallery_scroll_y = gallery_list.viewport-y;
+            if (gallery_anchor_idx < 0 || gallery_anchor_idx >= root.values.length) {
+                let top_row = max(0, floor((-saved_gallery_scroll_y) / (card_h + card_gap)));
+                gallery_anchor_idx = min(max(0, root.values.length - 1), top_row * max(1, prev_gallery_cols));
+            }
+        }
+        if (stable_gallery_rows != new_rows) {
+            stable_gallery_rows = new_rows;
+        }
+        if (preserve_scroll && is_gallery && new_rows > 0) {
+            restore_gallery_scroll_to_anchor();
+            pending_gallery_scroll_restore = true;
+            gallery_scroll_restore_timer.restart();
+        }
+    }
+
+    init => {
+        prev_gallery_cols = gallery_cols;
+        sync_gallery_rows(false);
+    }
+
+    changed is_gallery => {
+        prev_gallery_cols = gallery_cols;
+        if (is_gallery && last_selected_idx >= 0 && last_selected_idx < root.values.length) {
+            gallery_anchor_idx = last_selected_idx;
+        }
+        sync_gallery_rows(is_gallery);
+    }
+
+    changed values_len => {
+        if (values_len == 0) {
+            gallery_anchor_idx = -1;
+            saved_gallery_scroll_y = 0px;
+        }
+        sync_gallery_rows(is_gallery && values_len > 0 && gallery_anchor_idx >= 0);
+    }
+
+    changed gallery_cols => {
+        sync_gallery_rows(true);
+        prev_gallery_cols = gallery_cols;
+    }
 
     // ===================== LIST VIEWS (Visual Thumbnail List & Compact List) =====================
-    VerticalBox {
+    VerticalLayout {
         visible: !is_gallery;
         width: parent.width;
         height: parent.height;
         padding: 0px;
-        spacing: 2px;
+        spacing: 0px;
 
-        ScrollView {
-            height: 30px;
-            viewport-x <=> list_view.viewport-x;
-            vertical-stretch: 0;
+        // Sleek Column Header Bar
+        Rectangle {
+            height: 34px;
+            background: ColorPalette.list_view_header_color;
 
-            HorizontalLayout {
-                spacing: 5px;
-                for title[idx] in root.columns: HorizontalLayout {
-                    width: idx == 0 ? root.column_sizes[0] + thumb_col_width : root.column_sizes[idx];
+            ScrollView {
+                width: parent.width;
+                height: parent.height;
+                viewport-x <=> list_view.viewport-x;
 
-                    TouchArea {
-                        pointer-event(event) => {
-                            if (!sort_available) {
-                                return;
-                            }
-                            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
-                                if (sort_column_idx == idx) {
-                                    if (sort_column_mode == SortColumnMode.Ascending || sort_column_mode == SortColumnMode.None) {
-                                        sort_column_mode = SortColumnMode.Descending;
-                                    } else {
-                                        sort_column_mode = SortColumnMode.Ascending;
-                                    }
-                                } else {
-                                    sort_column_mode = SortColumnMode.Descending;
-                                }
+                HorizontalLayout {
+                    padding-left: 6px;
+                    spacing: 5px;
+                    for title[idx] in root.columns: HorizontalLayout {
+                        width: idx == 0 ? root.column_sizes[0] + thumb_col_width : root.column_sizes[idx];
 
-                                sort_column_idx = idx;
-                                Callabler.change_sort_column_mode(sort_column_mode, idx);
-                            }
-                        }
-                        Text {
-                            width: parent.width;
-                            height: parent.height;
-                            overflow: elide;
-                            text: title;
-                            font-weight: FontSizes.bold_weight;
-                            font-size: FontSizes.normal;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    Rectangle {
-                        width: 1px;
-                        background: gray;
                         TouchArea {
-                            forward-focus: focus_item;
-                            width: 8px;
-                            x: (parent.width - self.width) / 2;
-                            property <length> cached;
+                            mouse-cursor: sort_available ? MouseCursor.pointer : MouseCursor.default;
                             pointer-event(event) => {
-                                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                                    self.cached = root.column_sizes[idx];
+                                if (!sort_available) {
+                                    return;
+                                }
+                                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                                    if (sort_column_idx == idx) {
+                                        if (sort_column_mode == SortColumnMode.Ascending || sort_column_mode == SortColumnMode.None) {
+                                            sort_column_mode = SortColumnMode.Descending;
+                                        } else {
+                                            sort_column_mode = SortColumnMode.Ascending;
+                                        }
+                                    } else {
+                                        sort_column_mode = SortColumnMode.Descending;
+                                    }
+
+                                    sort_column_idx = idx;
+                                    Callabler.change_sort_column_mode(sort_column_mode, idx);
                                 }
                             }
-                            moved => {
-                                if (self.pressed) {
-                                    root.column_sizes[idx] += (self.mouse-x - self.pressed-x);
-                                    if (root.column_sizes[idx] < 25px) {
-                                        root.column_sizes[idx] = 25px;
+                            HorizontalLayout {
+                                padding-left: 4px;
+                                padding-right: 4px;
+                                spacing: 4px;
+                                Text {
+                                    horizontal-stretch: 1.0;
+                                    overflow: elide;
+                                    text: title;
+                                    color: sort_column_idx == idx ? ColorPalette.accent_teal_bright : ColorPalette.text_secondary;
+                                    font-weight: FontSizes.bold_weight;
+                                    font-size: FontSizes.small;
+                                    vertical-alignment: center;
+                                }
+                                if sort_column_idx == idx && sort_column_mode != SortColumnMode.None: Text {
+                                    text: sort_column_mode == SortColumnMode.Ascending ? "▲" : "▼";
+                                    color: ColorPalette.accent_teal;
+                                    font-size: 10px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 1px;
+                            height: 18px;
+                            y: (parent.height - self.height) / 2;
+                            background: ColorPalette.divider_subtle;
+                            TouchArea {
+                                forward-focus: focus_item;
+                                width: 8px;
+                                x: (parent.width - self.width) / 2;
+                                property <length> cached;
+                                pointer-event(event) => {
+                                    if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                                        self.cached = root.column_sizes[idx];
                                     }
                                 }
+                                moved => {
+                                    if (self.pressed) {
+                                        root.column_sizes[idx] += (self.mouse-x - self.pressed-x);
+                                        if (root.column_sizes[idx] < 25px) {
+                                            root.column_sizes[idx] = 25px;
+                                        }
+                                    }
+                                }
+                                mouse-cursor: ew-resize;
                             }
-                            mouse-cursor: ew-resize;
                         }
                     }
                 }
+            }
+
+            Rectangle {
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: ColorPalette.divider_subtle;
             }
         }
 
@@ -151,13 +275,17 @@ export component SelectableTableView inherits Rectangle {
 
                 for r[idx] in root.values: Rectangle {
                     width: list_view_width;
-                    border-radius: 5px;
+                    border-radius: 7px;
                     height: item_height;
                     property <bool> in_drag_preview: list_dragging && !r.header_row && idx >= list_drag_min_idx && idx <= list_drag_max_idx;
-                    border-width: in_drag_preview ? 1.5px : (r.header_row ? 1px : 0px);
+                    border-width: in_drag_preview ? 1.5px : (r.header_row ? 1px : (r.checked || r.focused_row ? 1px : 0px));
                     border-color: in_drag_preview
                         ? (list_drag_uncheck ? ColorPalette.drag_uncheck_border : ColorPalette.drag_select_border)
-                        : (r.header_row ? ColorPalette.group_header_border : transparent);
+                        : (r.header_row
+                            ? ColorPalette.group_header_border
+                            : (r.checked
+                                ? ColorPalette.accent_teal_border
+                                : (r.focused_row ? ColorPalette.card_focused_border : transparent)));
                     background: r.header_row
                         ? ColorPalette.group_header_bg
                         : (in_drag_preview
@@ -198,8 +326,8 @@ export component SelectableTableView inherits Rectangle {
                                 if (contains_data(idx)) {
                                     Callabler.row_reverse_single_unique_item(idx);
                                     context_menu_row_idx = idx;
-                                    context_menu.x = max(4px, min(self.mouse-x + list_view.viewport-x, root.width - 220px));
-                                    context_menu.y = max(4px, min(list_container.y + idx * item_height + list_view.viewport-y, root.height - 260px));
+                                    context_menu.x = max(6px, min(self.mouse-x + list_view.viewport-x, root.width - context_menu.popup_menu_width - 8px));
+                                    context_menu.y = max(6px, min(list_container.y + idx * item_height + list_view.viewport-y, root.height - 280px));
                                     context_menu.show_popup();
                                 }
                             } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
@@ -254,9 +382,9 @@ export component SelectableTableView inherits Rectangle {
 
                     // Normal data row content
                     if !r.header_row: HorizontalLayout {
-                        spacing: 5px;
-                        padding-left: 5px;
-                        padding-right: 6px;
+                        spacing: 6px;
+                        padding-left: 8px;
+                        padding-right: 8px;
                         alignment: start;
 
                         CheckBox {
@@ -274,7 +402,7 @@ export component SelectableTableView inherits Rectangle {
                             width: 56px;
                             height: 52px;
                             y: (parent.height - self.height) / 2;
-                            border-radius: 5px;
+                            border-radius: 7px;
                             background: ColorPalette.thumb_slot_bg;
                             border-width: 1px;
                             border-color: r.checked ? ColorPalette.card_checked_border : ColorPalette.thumb_slot_border;
@@ -294,9 +422,9 @@ export component SelectableTableView inherits Rectangle {
                                 width: parent.width;
                                 height: parent.height;
                                 text: r.file_badge != "" ? r.file_badge : "FILE";
-                                font-size: FontSizes.small;
+                                font-size: 11px;
                                 font-weight: FontSizes.bold_weight;
-                                color: ColorPalette.hint_color;
+                                color: ColorPalette.accent_teal;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                                 overflow: elide;
@@ -308,6 +436,8 @@ export component SelectableTableView inherits Rectangle {
                             for f[c_idx] in r.val_str: Text {
                                 width: root.column_sizes[c_idx + 1];
                                 text: f;
+                                color: c_idx == root.fileNameIdx ? ColorPalette.text_primary : ColorPalette.text_secondary;
+                                font-weight: c_idx == root.fileNameIdx ? FontSizes.bold_weight : FontSizes.bold_light;
                                 font-size: FontSizes.normal;
                                 vertical-alignment: center;
                                 overflow: elide;
@@ -315,26 +445,26 @@ export component SelectableTableView inherits Rectangle {
                         }
                     }
 
-                    // Group Header row content (with quick group selection actions!)
+                    // Group Header row content
                     if r.header_row: HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
+                        padding-left: 10px;
+                        padding-right: 10px;
                         spacing: 8px;
                         alignment: start;
 
                         Rectangle {
-                            width: 4px;
+                            width: 3px;
                             height: 18px;
                             y: (parent.height - self.height) / 2;
                             border-radius: 2px;
-                            background: ColorPalette.btn_primary_bg;
+                            background: ColorPalette.accent_teal;
                         }
 
                         if !r.filled_header_row: Text {
                             text: Translations.ux_group_label_text;
                             font-size: FontSizes.small;
                             font-weight: FontSizes.bold_weight;
-                            color: ColorPalette.btn_fg;
+                            color: ColorPalette.accent_teal_bright;
                             vertical-alignment: center;
                         }
 
@@ -342,8 +472,10 @@ export component SelectableTableView inherits Rectangle {
                             width: 48px;
                             height: 44px;
                             y: (parent.height - self.height) / 2;
-                            border-radius: 4px;
+                            border-radius: 6px;
                             background: ColorPalette.thumb_slot_bg;
+                            border-width: 1px;
+                            border-color: ColorPalette.thumb_slot_border;
                             clip: true;
                             Image {
                                 width: parent.width;
@@ -358,6 +490,7 @@ export component SelectableTableView inherits Rectangle {
                             for f[c_idx] in r.val_str: Text {
                                 width: root.column_sizes[c_idx + 1];
                                 text: f;
+                                color: ColorPalette.text_primary;
                                 font-size: FontSizes.normal;
                                 font-weight: FontSizes.bold_weight;
                                 vertical-alignment: center;
@@ -369,6 +502,7 @@ export component SelectableTableView inherits Rectangle {
                             compact: true;
                             always_show_text: true;
                             has_icon: false;
+                            primary: true;
                             y: (parent.height - self.height) / 2;
                             text: Translations.ux_group_keep_first_text;
                             clicked => { Callabler.row_check_group(idx, true); }
@@ -386,6 +520,51 @@ export component SelectableTableView inherits Rectangle {
                 }
             }
 
+            // Sleek Empty State Guidance
+            if root.values.length == 0: VerticalLayout {
+                alignment: center;
+                spacing: 10px;
+                padding: 24px;
+
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 56px;
+                        height: 56px;
+                        border-radius: 28px;
+                        background: ColorPalette.accent_teal_soft;
+                        border-width: 1.5px;
+                        border-color: ColorPalette.accent_teal_border;
+                        Path {
+                            width: 26px;
+                            height: 26px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            commands: "M 12 2 L 14.6 9.4 L 22 12 L 14.6 14.6 L 12 22 L 9.4 14.6 L 2 12 L 9.4 9.4 Z";
+                            fill: ColorPalette.accent_teal;
+                        }
+                    }
+                }
+
+                Text {
+                    text: "暂无扫描结果";
+                    color: ColorPalette.text_primary;
+                    font-size: FontSizes.header;
+                    font-weight: FontSizes.bold_weight;
+                    horizontal-alignment: center;
+                }
+
+                Text {
+                    text: "在下方添加待扫描目录后点击「扫描」 · 支持鼠标框选、大图画廊预览与右键精准定位文件";
+                    color: ColorPalette.hint_color;
+                    font-size: FontSizes.small;
+                    horizontal-alignment: center;
+                    wrap: TextWrap.word-wrap;
+                }
+            }
+
             // Rubber-band drag selection overlay box
             if list_dragging: Rectangle {
                 x: max(0px, min(list_drag_start_x, list_drag_curr_x));
@@ -395,7 +574,7 @@ export component SelectableTableView inherits Rectangle {
                 background: list_drag_uncheck ? ColorPalette.drag_uncheck_fill : ColorPalette.drag_select_fill;
                 border-width: 1.5px;
                 border-color: list_drag_uncheck ? ColorPalette.drag_uncheck_border : ColorPalette.drag_select_border;
-                border-radius: 3px;
+                border-radius: 4px;
             }
         }
     }
@@ -411,13 +590,13 @@ export component SelectableTableView inherits Rectangle {
             width: parent.width;
             height: parent.height;
 
-            for row_i in gallery_rows: Rectangle {
+            for row_i in stable_gallery_rows: Rectangle {
                 height: card_h + card_gap;
                 width: parent.width;
 
                 HorizontalLayout {
-                    padding-left: 6px;
-                    padding-top: 4px;
+                    padding-left: 8px;
+                    padding-top: 6px;
                     spacing: card_gap;
                     alignment: start;
 
@@ -435,13 +614,14 @@ export component SelectableTableView inherits Rectangle {
                         width: card_w;
                         height: card_h;
                         visible: valid_item;
-                        border-radius: 8px;
-                        border-width: in_gal_drag ? 2px : (item.checked ? 2px : (item.focused_row ? 2px : 1px));
+                        border-radius: 10px;
+                        border-width: in_gal_drag ? 2px : (item.checked ? 2px : (item.focused_row ? 1.5px : 1px));
                         border-color: in_gal_drag
                             ? (gal_drag_uncheck ? ColorPalette.drag_uncheck_border : ColorPalette.drag_select_border)
                             : (item.checked ? ColorPalette.card_checked_border
                                 : (item.focused_row ? ColorPalette.card_focused_border
-                                    : (item.header_row ? ColorPalette.group_header_border : ColorPalette.card_border)));
+                                    : (item.header_row ? ColorPalette.group_header_border
+                                        : (card_touch.has-hover ? ColorPalette.btn_hover_border : ColorPalette.card_border))));
                         background: item.header_row
                             ? ColorPalette.group_header_bg
                             : (in_gal_drag
@@ -459,15 +639,18 @@ export component SelectableTableView inherits Rectangle {
 
                         card_touch := TouchArea {
                             forward-focus: focus_item;
+                            mouse-cursor: MouseCursor.pointer;
                             double-clicked => {
                                 if (valid_item && contains_data(item_idx)) {
+                                    gallery_anchor_idx = item_idx;
+                                    saved_gallery_scroll_y = gallery_list.viewport-y;
                                     Callabler.row_open_item_with_index(item_idx);
                                 }
                             }
                             moved => {
                                 if (self.pressed && valid_item) {
-                                    gal_drag_curr_x = 6px + col_i * (card_w + card_gap) + self.mouse-x;
-                                    gal_drag_curr_y = row_i * (card_h + card_gap) + gallery_list.viewport-y + 4px + self.mouse-y;
+                                    gal_drag_curr_x = 8px + col_i * (card_w + card_gap) + self.mouse-x;
+                                    gal_drag_curr_y = row_i * (card_h + card_gap) + gallery_list.viewport-y + 6px + self.mouse-y;
                                     if (!gal_dragging && (abs(gal_drag_curr_x - gal_drag_start_x) > 6px || abs(gal_drag_curr_y - gal_drag_start_y) > 6px)) {
                                         gal_dragging = true;
                                     }
@@ -481,15 +664,17 @@ export component SelectableTableView inherits Rectangle {
                                 if (event.button == PointerEventButton.right && event.kind == PointerEventKind.up) {
                                     gal_dragging = false;
                                     if (contains_data(item_idx)) {
+                                        gallery_anchor_idx = item_idx;
+                                        saved_gallery_scroll_y = gallery_list.viewport-y;
                                         Callabler.row_reverse_single_unique_item(item_idx);
                                         context_menu_row_idx = item_idx;
-                                        context_menu.x = max(4px, min(6px + col_i * (card_w + card_gap) + self.mouse-x, root.width - 220px));
-                                        context_menu.y = max(4px, min(row_i * (card_h + card_gap) + gallery_list.viewport-y + self.mouse-y, root.height - 260px));
+                                        context_menu.x = max(6px, min(8px + col_i * (card_w + card_gap) + self.mouse-x, root.width - context_menu.popup_menu_width - 8px));
+                                        context_menu.y = max(6px, min(row_i * (card_h + card_gap) + gallery_list.viewport-y + self.mouse-y, root.height - 280px));
                                         context_menu.show_popup();
                                     }
                                 } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                                    gal_drag_start_x = 6px + col_i * (card_w + card_gap) + self.mouse-x;
-                                    gal_drag_start_y = row_i * (card_h + card_gap) + gallery_list.viewport-y + 4px + self.mouse-y;
+                                    gal_drag_start_x = 8px + col_i * (card_w + card_gap) + self.mouse-x;
+                                    gal_drag_start_y = row_i * (card_h + card_gap) + gallery_list.viewport-y + 6px + self.mouse-y;
                                     gal_drag_curr_x = gal_drag_start_x;
                                     gal_drag_curr_y = gal_drag_start_y;
                                     gal_drag_uncheck = event.modifiers.alt;
@@ -499,6 +684,10 @@ export component SelectableTableView inherits Rectangle {
                                     gal_drag_min_col = col_i;
                                     gal_drag_max_col = col_i;
                                 } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                                    // Always anchor current scroll & clicked item before mutating selection or preview pane
+                                    gallery_anchor_idx = item_idx;
+                                    saved_gallery_scroll_y = gallery_list.viewport-y;
+
                                     if (gal_dragging) {
                                         Callabler.row_drag_check_rect({
                                             start_row: gal_drag_min_row,
@@ -540,12 +729,21 @@ export component SelectableTableView inherits Rectangle {
 
                         // Group Header Card in Gallery
                         if valid_item && item.header_row: VerticalLayout {
-                            padding: 10px;
+                            padding: 12px;
                             spacing: 8px;
                             alignment: center;
 
+                            Rectangle {
+                                height: 3px;
+                                width: 42px;
+                                x: (parent.width - self.width) / 2;
+                                border-radius: 2px;
+                                background: ColorPalette.accent_teal;
+                            }
+
                             Text {
                                 text: Translations.ux_group_label_text;
+                                color: ColorPalette.accent_teal_bright;
                                 font-size: FontSizes.header;
                                 font-weight: FontSizes.bold_weight;
                                 horizontal-alignment: center;
@@ -565,7 +763,11 @@ export component SelectableTableView inherits Rectangle {
                                 has_icon: false;
                                 primary: true;
                                 text: Translations.ux_group_keep_first_text;
-                                clicked => { Callabler.row_check_group(item_idx, true); }
+                                clicked => {
+                                    gallery_anchor_idx = item_idx;
+                                    saved_gallery_scroll_y = gallery_list.viewport-y;
+                                    Callabler.row_check_group(item_idx, true);
+                                }
                             }
 
                             TooltipButton {
@@ -573,19 +775,25 @@ export component SelectableTableView inherits Rectangle {
                                 always_show_text: true;
                                 has_icon: false;
                                 text: Translations.ux_group_select_all_text;
-                                clicked => { Callabler.row_check_group(item_idx, false); }
+                                clicked => {
+                                    gallery_anchor_idx = item_idx;
+                                    saved_gallery_scroll_y = gallery_list.viewport-y;
+                                    Callabler.row_check_group(item_idx, false);
+                                }
                             }
                         }
 
                         // Normal File Card in Gallery
                         if valid_item && !item.header_row: VerticalLayout {
-                            padding: 6px;
-                            spacing: 4px;
+                            padding: 7px;
+                            spacing: 5px;
 
                             Rectangle {
                                 height: 136px;
-                                border-radius: 6px;
+                                border-radius: 7px;
                                 background: ColorPalette.thumb_slot_bg;
+                                border-width: 1px;
+                                border-color: ColorPalette.thumb_slot_border;
                                 clip: true;
 
                                 if item.has_thumbnail: Image {
@@ -602,55 +810,61 @@ export component SelectableTableView inherits Rectangle {
                                     text: item.file_badge != "" ? item.file_badge : "FILE";
                                     font-size: FontSizes.header;
                                     font-weight: FontSizes.bold_weight;
-                                    color: ColorPalette.hint_color;
+                                    color: ColorPalette.accent_teal;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
                                 }
 
-                                // Top-left big checkbox badge
+                                // Top-left VaultPass Electric-Teal Checkbox Badge
                                 Rectangle {
-                                    x: 5px;
-                                    y: 5px;
+                                    x: 6px;
+                                    y: 6px;
                                     width: 26px;
                                     height: 26px;
-                                    border-radius: 5px;
-                                    background: item.checked ? ColorPalette.btn_primary_bg : #00000088;
-                                    border-width: 1px;
-                                    border-color: item.checked ? #93c5fd : #ffffff66;
+                                    border-radius: 7px;
+                                    background: item.checked ? ColorPalette.accent_teal : #080d17b8;
+                                    border-width: 1.5px;
+                                    border-color: item.checked ? ColorPalette.accent_teal_bright : #94a3b888;
 
-                                    Text {
-                                        width: parent.width;
-                                        height: parent.height;
-                                        text: item.checked ? "✓" : "";
-                                        color: #ffffff;
-                                        font-size: FontSizes.header;
-                                        font-weight: FontSizes.bold_weight;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                    if item.checked: Path {
+                                        width: 16px;
+                                        height: 16px;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                        viewbox-width: 24;
+                                        viewbox-height: 24;
+                                        commands: "M 4.5 12.5 L 10 18 L 19.5 6.5";
+                                        stroke: ColorPalette.btn_primary_fg;
+                                        stroke-width: 3px;
                                     }
 
                                     TouchArea {
                                         mouse-cursor: MouseCursor.pointer;
                                         clicked => {
+                                            gallery_anchor_idx = item_idx;
+                                            saved_gallery_scroll_y = gallery_list.viewport-y;
                                             Callabler.row_toggle_checked_with_index(item_idx);
                                         }
                                     }
                                 }
 
-                                // Top-right badge (first metadata column, e.g. Size or Similarity)
+                                // Top-right frosted metadata pill (Size / Similarity)
                                 if item.val_str.length > 0 && item.val_str[0] != "": Rectangle {
-                                    x: parent.width - self.width - 5px;
-                                    y: 5px;
-                                    height: 20px;
-                                    width: min(parent.width - 42px, badge_lbl.preferred-width + 12px);
-                                    border-radius: 4px;
-                                    background: #00000099;
+                                    x: parent.width - self.width - 6px;
+                                    y: 6px;
+                                    height: 21px;
+                                    width: min(parent.width - 44px, badge_lbl.preferred-width + 14px);
+                                    border-radius: 6px;
+                                    background: #080d17cc;
+                                    border-width: 1px;
+                                    border-color: #2ce6b844;
                                     badge_lbl := Text {
                                         width: parent.width;
                                         height: parent.height;
                                         text: item.val_str[0];
-                                        color: #f8fafc;
+                                        color: #eef4fb;
                                         font-size: 11px;
+                                        font-weight: FontSizes.bold_weight;
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
                                         overflow: elide;
@@ -663,12 +877,13 @@ export component SelectableTableView inherits Rectangle {
                                 text: (root.fileNameIdx >= 0 && root.fileNameIdx < item.val_str.length)
                                     ? item.val_str[root.fileNameIdx]
                                     : (item.val_str.length > 0 ? item.val_str[0] : "");
+                                color: ColorPalette.text_primary;
                                 font-size: FontSizes.small;
                                 font-weight: FontSizes.bold_weight;
                                 overflow: elide;
                             }
 
-                            // Secondary info (size/dimensions or parent path)
+                            // Parent path
                             Text {
                                 text: (root.parentPathIdx >= 0 && root.parentPathIdx < item.val_str.length)
                                     ? item.val_str[root.parentPathIdx]
@@ -678,16 +893,60 @@ export component SelectableTableView inherits Rectangle {
                                 overflow: elide;
                             }
 
-                            // Extra info (modification date / last metadata column)
+                            // Extra metadata (modification date)
                             if item.val_str.length > 0: Text {
                                 text: item.val_str[item.val_str.length - 1];
                                 font-size: 11px;
-                                color: ColorPalette.hint_color;
+                                color: ColorPalette.text_secondary;
                                 overflow: elide;
                             }
                         }
                     }
                 }
+            }
+        }
+
+        if root.values.length == 0: VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            padding: 24px;
+
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 56px;
+                    height: 56px;
+                    border-radius: 28px;
+                    background: ColorPalette.accent_teal_soft;
+                    border-width: 1.5px;
+                    border-color: ColorPalette.accent_teal_border;
+                    Path {
+                        width: 26px;
+                        height: 26px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        commands: "M 12 2 L 14.6 9.4 L 22 12 L 14.6 14.6 L 12 22 L 9.4 14.6 L 2 12 L 9.4 9.4 Z";
+                        fill: ColorPalette.accent_teal;
+                    }
+                }
+            }
+
+            Text {
+                text: "画廊暂无项目";
+                color: ColorPalette.text_primary;
+                font-size: FontSizes.header;
+                font-weight: FontSizes.bold_weight;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "扫描完成后将在此以大图卡片平铺展示，支持框选多选与无跳动定位浏览";
+                color: ColorPalette.hint_color;
+                font-size: FontSizes.small;
+                horizontal-alignment: center;
+                wrap: TextWrap.word-wrap;
             }
         }
 
@@ -700,7 +959,7 @@ export component SelectableTableView inherits Rectangle {
             background: gal_drag_uncheck ? ColorPalette.drag_uncheck_fill : ColorPalette.drag_select_fill;
             border-width: 1.5px;
             border-color: gal_drag_uncheck ? ColorPalette.drag_uncheck_border : ColorPalette.drag_select_border;
-            border-radius: 3px;
+            border-radius: 4px;
         }
     }
 
@@ -710,10 +969,10 @@ export component SelectableTableView inherits Rectangle {
     }
 
     function update_gallery_drag_rect() {
-        gal_drag_min_row = max(0, min(gallery_rows - 1, floor((min(gal_drag_start_y, gal_drag_curr_y) - gallery_list.viewport-y) / (card_h + card_gap))));
-        gal_drag_max_row = max(0, min(gallery_rows - 1, floor((max(gal_drag_start_y, gal_drag_curr_y) - gallery_list.viewport-y) / (card_h + card_gap))));
-        gal_drag_min_col = max(0, min(gallery_cols - 1, floor((min(gal_drag_start_x, gal_drag_curr_x) - 6px) / (card_w + card_gap))));
-        gal_drag_max_col = max(0, min(gallery_cols - 1, floor((max(gal_drag_start_x, gal_drag_curr_x) - 6px) / (card_w + card_gap))));
+        gal_drag_min_row = max(0, min(stable_gallery_rows - 1, floor((min(gal_drag_start_y, gal_drag_curr_y) - gallery_list.viewport-y) / (card_h + card_gap))));
+        gal_drag_max_row = max(0, min(stable_gallery_rows - 1, floor((max(gal_drag_start_y, gal_drag_curr_y) - gallery_list.viewport-y) / (card_h + card_gap))));
+        gal_drag_min_col = max(0, min(gallery_cols - 1, floor((min(gal_drag_start_x, gal_drag_curr_x) - 8px) / (card_w + card_gap))));
+        gal_drag_max_col = max(0, min(gallery_cols - 1, floor((max(gal_drag_start_x, gal_drag_curr_x) - 8px) / (card_w + card_gap))));
     }
 
     public function reset_selection() {
@@ -727,6 +986,8 @@ export component SelectableTableView inherits Rectangle {
     public function scan_started() {
         sort_column_idx = -1;
         sort_column_mode = SortColumnMode.None;
+        gallery_anchor_idx = -1;
+        saved_gallery_scroll_y = 0px;
     }
 
     function contains_data(idx: int) -> bool {
@@ -740,11 +1001,24 @@ export component SelectableTableView inherits Rectangle {
             } else if ((idx + 1) * item_height > -list_view.viewport-y + list_view.height) {
                 list_view.viewport-y = - ((idx + 1) * item_height - list_view.height + 10px);
             }
+        } else if (gallery_cols > 0) {
+            let row = floor(idx / gallery_cols);
+            let row_h = card_h + card_gap;
+            if (row * row_h < -gallery_list.viewport-y) {
+                gallery_list.viewport-y = -(row * row_h);
+            } else if ((row + 1) * row_h > -gallery_list.viewport-y + gallery_list.height) {
+                gallery_list.viewport-y = -((row + 1) * row_h - gallery_list.height + 10px);
+            }
+            gallery_anchor_idx = idx;
+            saved_gallery_scroll_y = gallery_list.viewport-y;
         }
     }
 
     function get_number_of_items_to_skip() -> int {
-        return max(1, floor(list_view.height / item_height));
+        if (!is_gallery) {
+            return max(1, floor(list_view.height / item_height));
+        }
+        return max(1, floor(gallery_list.height / (card_h + card_gap)) * gallery_cols);
     }
 
     function jump_up(modifiers: KeyboardModifiers, items: int) {
@@ -804,8 +1078,12 @@ export component SelectableTableView inherits Rectangle {
         } else if (event.text == Key.Escape) {
             Callabler.row_uncheck_all();
         } else if (event.text == Key.UpArrow) {
-            jump_up(event.modifiers, 1);
+            jump_up(event.modifiers, is_gallery ? gallery_cols : 1);
         } else if (event.text == Key.DownArrow) {
+            jump_down(event.modifiers, is_gallery ? gallery_cols : 1);
+        } else if (event.text == Key.LeftArrow && is_gallery) {
+            jump_up(event.modifiers, 1);
+        } else if (event.text == Key.RightArrow && is_gallery) {
             jump_down(event.modifiers, 1);
         } else if (event.text == Key.PageDown) {
             jump_down(event.modifiers, get_number_of_items_to_skip());

@@ -1,5 +1,5 @@
 import { ListView } from "std-widgets.slint";
-import { ActiveTab, BottomPanelVisibility } from "../globals/common.slint";
+import { ActiveTab } from "../globals/common.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { Callabler } from "../globals/callabler.slint";
@@ -8,76 +8,67 @@ import { Translations } from "../globals/translations.slint";
 import { MaxTextMeasure } from "../globals/text_size.slint";
 import { TooltipButton } from "../components/tooltip_button.slint";
 
-component TabItem {
+component TabItem inherits Rectangle {
     in property <string> text;
     in property <ActiveTab> curr_tab;
     callback changed_active_tab();
 
-    Rectangle {
-        width: parent.width;
-        horizontal-stretch: 1.0;
-        border-radius: 5px;
-        background: GuiState.active_tab == root.curr_tab
-            ? ColorPalette.tab_hovered_color
-            : (touch-area.has-hover ? ColorPalette.tab_hovered_color : transparent);
-        touch_area := TouchArea {
-            mouse-cursor: MouseCursor.pointer;
-            clicked => {
-                if (GuiState.active_tab == root.curr_tab) {
-                    return;
-                }
-                if (GuiState.is_tool_tab_active) {
-                    GuiState.previous_tool_tab = GuiState.active_tab;
-                }
-                GuiState.active_tab = root.curr_tab;
-                Callabler.tab_changed();
-                changed_active_tab();
+    private property <bool> is_active: GuiState.active_tab == root.curr_tab;
+
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: is_active ? ColorPalette.tab_selected_border : transparent;
+    background: is_active
+        ? ColorPalette.tab_selected_color
+        : (touch_area.has-hover ? ColorPalette.tab_hovered_color : transparent);
+    animate background { duration: 120ms; easing: ease-out; }
+    animate border-color { duration: 120ms; easing: ease-out; }
+
+    touch_area := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            if (GuiState.active_tab == root.curr_tab) {
+                return;
             }
+            if (GuiState.is_tool_tab_active) {
+                GuiState.previous_tool_tab = GuiState.active_tab;
+            }
+            GuiState.active_tab = root.curr_tab;
+            Callabler.tab_changed();
+            changed_active_tab();
+        }
+    }
+
+    // Glowing vertical electric-teal indicator bar
+    current_rectangle := Rectangle {
+        x: 3px;
+        y: (parent.height - self.height) / 2;
+        width: 3px;
+        height: is_active ? parent.height - 10px : 0px;
+        border-radius: 2px;
+        background: ColorPalette.accent_teal;
+        animate height {
+            duration: 150ms;
+            easing: ease-out;
         }
     }
 
     HorizontalLayout {
-        width: parent.width;
-        alignment: LayoutAlignment.start;
-        layout_rectangle := VerticalLayout {
-            empty_rectangle := Rectangle { }
-
-            current_rectangle := Rectangle {
-                visible: (GuiState.active_tab == root.curr_tab);
-                border-radius: 2px;
-                width: 4px;
-                height: 0px;
-                background: ColorPalette.btn_primary_bg;
-                animate height {
-                    duration: 150ms;
-                    easing: ease;
-                }
-            }
-
-            empty_rectangle2 := Rectangle { }
+        padding-left: 14px;
+        padding-right: 10px;
+        Text {
+            text: root.text;
+            horizontal-alignment: left;
+            vertical-alignment: center;
+            font-size: FontSizes.normal;
+            font-weight: is_active ? FontSizes.bold_weight : FontSizes.bold_light;
+            color: is_active ? ColorPalette.accent_teal_bright : ColorPalette.text_primary;
+            overflow: elide;
         }
     }
-
-    Text {
-        text: root.text;
-        width: parent.width;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        font-size: FontSizes.normal;
-        font-weight: GuiState.active_tab == root.curr_tab ? FontSizes.bold_weight : FontSizes.bold_light;
-    }
-
-    states [
-        is-selected when GuiState.active_tab == root.curr_tab: {
-            current_rectangle.height: layout_rectangle.height;
-        }
-        is-not-selected when GuiState.active_tab != root.curr_tab: {
-            current_rectangle.height: 0px;
-        }
-    ]
 }
 
-export component LeftSidePanel {
+export component LeftSidePanel inherits Rectangle {
     callback changed_active_tab();
 
     t_tools := MaxTextMeasure {
@@ -103,41 +94,70 @@ export component LeftSidePanel {
         ];
     }
 
-    preferred-width: max(142px, t_tools.measure_width + 32px);
-    VerticalLayout {
-        spacing: 4px;
+    preferred-width: max(186px, t_tools.measure_width + 48px);
+    background: ColorPalette.panel_bg;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: ColorPalette.card_border;
 
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+
+        // Futuristic Brand Header Card
         Rectangle {
             visible: GuiState.active_tab != ActiveTab.About;
-            height: 86px;
-            border-radius: 6px;
-            background: logo_touch.has-hover ? ColorPalette.tab_hovered_color : transparent;
+            height: 62px;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: logo_touch.has-hover ? ColorPalette.accent_teal_border : ColorPalette.divider_subtle;
+            background: logo_touch.has-hover ? ColorPalette.surface_elevated_bg : ColorPalette.surface_bg;
+            animate background { duration: 120ms; }
+            animate border-color { duration: 120ms; }
 
-            VerticalLayout {
-                alignment: center;
-                spacing: 4px;
-                HorizontalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 58px;
-                        height: 58px;
-                        border-radius: 12px;
-                        border-width: 1px;
-                        border-color: ColorPalette.card_border;
-                        clip: true;
-                        Image {
-                            width: parent.width;
-                            height: parent.height;
-                            source: @image-url("../../icons/custom_logo.png");
-                            image-fit: ImageFit.cover;
-                        }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 9px;
+                alignment: start;
+
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 10px;
+                    border-width: 1.5px;
+                    border-color: ColorPalette.accent_teal_border;
+                    background: ColorPalette.inset_bg;
+                    clip: true;
+
+                    Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: @image-url("../../icons/custom_logo.png");
+                        image-fit: ImageFit.cover;
                     }
                 }
-                Text {
-                    text: Translations.ux_about_btn_text;
-                    font-size: FontSizes.small;
-                    color: ColorPalette.hint_color;
-                    horizontal-alignment: center;
+
+                VerticalLayout {
+                    horizontal-stretch: 1.0;
+                    alignment: center;
+                    spacing: 2px;
+
+                    Text {
+                        text: "可乐饼清理";
+                        font-size: FontSizes.normal;
+                        font-weight: FontSizes.bold_weight;
+                        color: ColorPalette.text_primary;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        text: Translations.ux_about_btn_text + " · v12.0.2";
+                        font-size: 11px;
+                        color: ColorPalette.accent_teal;
+                        overflow: elide;
+                    }
                 }
             }
 
@@ -170,7 +190,8 @@ export component LeftSidePanel {
         }
 
         ListView {
-            out property <length> element_size: 28px;
+            vertical-stretch: 1.0;
+            out property <length> element_size: 31px;
             out property <[{name: string, tab: ActiveTab}]> tools_model <=> GuiState.tools_model;
 
             for r[idx] in tools_model: TabItem {
@@ -183,9 +204,14 @@ export component LeftSidePanel {
             }
         }
 
+        Rectangle {
+            height: 1px;
+            background: ColorPalette.divider_subtle;
+        }
+
         VerticalLayout {
-            spacing: 5px;
-            padding-top: 4px;
+            spacing: 6px;
+            padding-top: 2px;
 
             if GuiState.available_subsettings: TooltipButton {
                 height: 32px;

@@ -1,7 +1,7 @@
-import { Button } from "std-widgets.slint";
 import { SelectMode, SelectModel } from "../globals/common.slint";
 import { Callabler } from "../globals/callabler.slint";
 import { ColorPalette } from "../globals/color_palette.slint";
+import { FontSizes } from "../globals/fonts.slint";
 import { GuiState } from "../globals/gui_state.slint";
 
 export component PopupSelectResults inherits Rectangle {
@@ -9,18 +9,19 @@ export component PopupSelectResults inherits Rectangle {
     callback close_popup();
     callback open_custom_select_popup();
     property <[SelectModel]> model: GuiState.select_results_list;
-    property <length> item_height: 30px;
-    out property <length> all_items_height: item_height * model.length;
+    property <length> item_height: 32px;
+    out property <length> all_items_height: item_height * model.length + 12px;
 
     m_names := VerticalLayout {
         x: -10000px;
         y: -10000px;
         height: 0;
-        for i in model: Button {
+        for i in model: Text {
+            font-size: FontSizes.normal;
             text: i.name;
         }
     }
-    out property <length> item_width: m_names.preferred-width;
+    out property <length> item_width: max(200px, m_names.preferred-width + 44px);
 
     popup_window := PopupWindow {
         width <=> item_width;
@@ -30,20 +31,41 @@ export component PopupSelectResults inherits Rectangle {
         Rectangle {
             width: parent.width;
             height: parent.height;
-            border-radius: 5px;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: ColorPalette.popup_border_color;
             background: ColorPalette.popup_background;
             clip: true;
             VerticalLayout {
-                for i in model: Button {
-                    text: i.name;
+                padding: 6px;
+                for i in model: Rectangle {
                     height: item_height;
-                    clicked => {
-                        if (i.data == SelectMode.SelectCustom) {
-                            root.open_custom_select_popup();
-                        } else {
-                            Callabler.select_items(i.data);
+                    border-radius: 6px;
+                    background: ta.pressed ? ColorPalette.menu_item_pressed_bg
+                        : ta.has-hover ? ColorPalette.menu_item_hover_bg
+                        : transparent;
+                    animate background { duration: 90ms; }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        Text {
+                            text: i.name;
+                            font-size: FontSizes.normal;
+                            color: ta.has-hover ? ColorPalette.accent_teal_bright : ColorPalette.text_primary;
+                            vertical-alignment: center;
+                            overflow: elide;
                         }
-                        popup_window.close();
+                    }
+                    ta := TouchArea {
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => {
+                            if (i.data == SelectMode.SelectCustom) {
+                                root.open_custom_select_popup();
+                            } else {
+                                Callabler.select_items(i.data);
+                            }
+                            popup_window.close();
+                        }
                     }
                 }
             }

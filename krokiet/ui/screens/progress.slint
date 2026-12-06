@@ -1,52 +1,91 @@
 import { ProgressToSend } from "../globals/common.slint";
-import { ProgressIndicator } from "std-widgets.slint";
 import { Translations } from "../globals/translations.slint";
 import { FontSizes } from "../globals/fonts.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
 
-export component Progress {
+component FuturisticProgressBar inherits Rectangle {
+    in property <float> progress: 0.0;
+    in property <bool> indeterminate: false;
+    height: 8px;
+    border-radius: 4px;
+    background: ColorPalette.inset_bg;
+    border-width: 1px;
+    border-color: ColorPalette.divider_subtle;
+    clip: true;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        height: parent.height;
+        width: root.indeterminate
+            ? parent.width * 0.35
+            : parent.width * max(0.0, min(1.0, root.progress));
+        border-radius: 4px;
+        background: ColorPalette.accent_teal;
+        animate width { duration: 120ms; easing: ease-out; }
+    }
+}
+
+export component Progress inherits Rectangle {
     in-out property <ProgressToSend> progress_datas;
     preferred-width: 400px;
-    preferred-height: 40px;
+    background: ColorPalette.panel_bg;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: ColorPalette.accent_teal_border;
+
     VerticalLayout {
-        padding-top: 5px;
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 6px;
+
         Text {
             font-size: FontSizes.normal;
-            text: progress-datas.step_name;
+            font-weight: FontSizes.bold_weight;
+            color: ColorPalette.accent_teal_bright;
+            text: progress_datas.step_name;
             horizontal-alignment: TextHorizontalAlignment.center;
+            overflow: elide;
         }
 
         HorizontalLayout {
-            spacing: 5px;
+            spacing: 10px;
             VerticalLayout {
-                spacing: 5px;
+                spacing: 6px;
                 Text {
-                    font-size: FontSizes.normal;
+                    font-size: FontSizes.small;
+                    color: ColorPalette.text_secondary;
                     vertical-alignment: TextVerticalAlignment.center;
                     text: Translations.stage_current_text;
                 }
 
                 Text {
-                    font-size: FontSizes.normal;
+                    font-size: FontSizes.small;
+                    color: ColorPalette.text_secondary;
                     vertical-alignment: TextVerticalAlignment.center;
                     text: Translations.stage_all_text;
                 }
             }
 
             VerticalLayout {
-                spacing: 5px;
+                horizontal-stretch: 1.0;
+                spacing: 6px;
                 VerticalLayout {
                     alignment: LayoutAlignment.center;
-                    ProgressIndicator {
+                    FuturisticProgressBar {
                         visible: progress_datas.current_progress >= -0.001;
-                        height: 8px;
-                        progress: progress_datas.current_progress_size == -1 ? progress_datas.current_progress / 100.0 : progress_datas.current_progress_size / 100.0;
+                        progress: progress_datas.current_progress_size == -1
+                            ? progress_datas.current_progress / 100.0
+                            : progress_datas.current_progress_size / 100.0;
                     }
                 }
 
                 VerticalLayout {
                     alignment: LayoutAlignment.center;
-                    ProgressIndicator {
-                        height: 8px;
+                    FuturisticProgressBar {
+                        indeterminate: progress_datas.all_progress < 0;
                         progress: progress_datas.all_progress / 100.0;
                     }
                 }
@@ -54,16 +93,23 @@ export component Progress {
 
             VerticalLayout {
                 visible: progress_datas.all_progress > -0.001;
-                spacing: 5px;
+                spacing: 6px;
+                min-width: 42px;
                 Text {
-                    font-size: FontSizes.normal;
+                    font-size: FontSizes.small;
+                    font-weight: FontSizes.bold_weight;
+                    color: ColorPalette.accent_teal_bright;
                     visible: progress_datas.current_progress >= -0.001;
+                    horizontal-alignment: right;
                     vertical-alignment: TextVerticalAlignment.center;
                     text: (progress_datas.current_progress_size == -1 ? progress_datas.current_progress : progress_datas.current_progress_size) + "%";
                 }
 
                 Text {
-                    font-size: FontSizes.normal;
+                    font-size: FontSizes.small;
+                    font-weight: FontSizes.bold_weight;
+                    color: ColorPalette.text_primary;
+                    horizontal-alignment: right;
                     vertical-alignment: TextVerticalAlignment.center;
                     text: progress_datas.all_progress + "%";
                 }

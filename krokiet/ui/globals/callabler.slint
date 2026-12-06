@@ -91,9 +91,11 @@ export global Callabler {
 
     callback open_link(string);
 
+    callback native_theme_sync(bool);
     callback theme_changed();
     theme_changed => {
         Palette.color-scheme = Settings.dark_theme ? ColorScheme.dark : ColorScheme.light;
+        native_theme_sync(Settings.dark_theme);
     }
 
     callback change_sort_column_mode(SortColumnMode, int);

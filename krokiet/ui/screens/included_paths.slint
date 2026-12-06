@@ -12,16 +12,20 @@ component PathRow inherits Rectangle {
     in property <bool> focused_row;
     in property <bool> show_ref_col;
     in property <bool> referenced_path;
-    in property <length> ref_col_width: 33px;
+    in property <length> ref_col_width: 34px;
     callback row_clicked(bool /*can_unselect*/);
     callback ref_toggled(bool);
     callback delete_clicked();
 
-    height: 30px;
-    border_radius: 5px;
+    height: 32px;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: root.focused_row ? ColorPalette.accent_teal_border : transparent;
     background: ColorPalette.get_listview_color(root.focused_row, touch_area.has-hover);
+    animate background { duration: 100ms; }
 
     touch_area := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
         clicked => { root.row_clicked(true); }
         double-clicked => {
             Callabler.open_item(root.path);
@@ -35,8 +39,9 @@ component PathRow inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: root.show_ref_col ? 7.5px : 5px;
-        spacing: 0px;
+        padding-left: root.show_ref_col ? 8px : 8px;
+        padding-right: 4px;
+        spacing: 4px;
         width: parent.width;
 
         if root.show_ref_col : CheckBox {
@@ -47,23 +52,20 @@ component PathRow inherits Rectangle {
 
         Text {
             font-size: FontSizes.normal;
+            color: ColorPalette.text_primary;
             horizontal-stretch: 1.0;
             height: parent.height;
             text: root.path;
             vertical-alignment: center;
             horizontal-alignment: left;
+            overflow: elide;
         }
-    }
 
-    HorizontalLayout {
-        width: parent.width;
-        padding-left: 5px;
-        padding-right: 2px;
-        alignment: end;
         TooltipButton {
             compact: true;
             always_show_text: true;
             danger: true;
+            y: (parent.height - self.height) / 2;
             text: Translations.ux_remove_path_btn_text;
             tooltip_text: Translations.tip_remove_path;
             icon: @image-url("../../icons/krokiet_delete.svg");
@@ -76,7 +78,7 @@ export component IncludedPaths {
     in-out property <[IncludedPathsModel]> model <=> Settings.included_paths_model;
     in-out property <int> current_index <=> Settings.included_paths_model_selected_idx;
 
-    in-out property <length> size_referenced_path: 33px;
+    in-out property <length> size_referenced_path: 34px;
     min-width: 50px;
 
     function handle_click(idx: int, can_unselect: bool) {
@@ -94,18 +96,23 @@ export component IncludedPaths {
     }
 
     VerticalLayout {
+        spacing: 4px;
+
         HorizontalLayout {
-            spacing: 5px;
+            spacing: 6px;
+            padding-left: 6px;
             Text {
                 text <=> Translations.ref_text;
                 width: size_referenced_path;
-                font-size: FontSizes.normal;
+                font-size: FontSizes.small;
+                color: ColorPalette.hint_color;
                 horizontal-alignment: center;
                 font-weight: FontSizes.bold_weight;
             }
 
             Text {
-                font-size: FontSizes.normal;
+                font-size: FontSizes.small;
+                color: ColorPalette.hint_color;
                 horizontal-stretch: 1.0;
                 text <=> Translations.path_text;
                 font-weight: FontSizes.bold_weight;
@@ -113,6 +120,7 @@ export component IncludedPaths {
         }
 
         ListView {
+            vertical-stretch: 1.0;
             for r[idx] in model: PathRow {
                 path: r.path;
                 focused_row: r.focused_row;
@@ -148,17 +156,21 @@ export component ExcludedPaths {
     }
 
     VerticalLayout {
+        spacing: 4px;
+
         HorizontalLayout {
-            spacing: 5px;
-            padding-left: 5px;
+            spacing: 6px;
+            padding-left: 8px;
             Text {
                 text <=> Translations.path_text;
-                font-size: FontSizes.normal;
+                font-size: FontSizes.small;
+                color: ColorPalette.hint_color;
                 font-weight: FontSizes.bold_weight;
             }
         }
 
         ListView {
+            vertical-stretch: 1.0;
             for r[idx] in model: PathRow {
                 path: r.path;
                 focused_row: r.focused_row;

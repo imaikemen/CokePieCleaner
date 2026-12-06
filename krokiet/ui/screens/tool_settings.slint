@@ -1,5 +1,6 @@
 import { Button, CheckBox, ComboBox, LineEdit, ScrollView, Slider } from "std-widgets.slint";
 import { ActiveTab } from "../globals/common.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
 import { Settings } from "../globals/settings.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { TextComponent } from "settings_list.slint";
@@ -34,8 +35,11 @@ component CheckBoxWrapper inherits CheckBox {
 
 component SubsettingsHeader inherits Text {
     text: Translations.subsettings_text;
-    font-size: FontSizes.normal;
-    height: 30px;
+    font-size: FontSizes.header;
+    font-weight: FontSizes.bold_weight;
+    color: ColorPalette.accent_teal_bright;
+    height: 32px;
+    vertical-alignment: TextVerticalAlignment.center;
 }
 
 // Reusable text wrapper to centralize font-size and height

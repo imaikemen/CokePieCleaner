@@ -1,0 +1,135 @@
+name: Build & Release Windows Slim (MSVC + Setup)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Rust 1.94.1 (MSVC)
+        uses: dtolnay/rust-toolchain@1.94.1
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-msvc-tier1
+
+      - name: Run unit tests (czkawka_core + krokiet)
+        shell: pwsh
+        run: |
+          cargo test -p czkawka_core --lib
+          cargo test -p krokiet --no-default-features --features "femtovg_wgpu,winit_software"
+
+      - name: Build Tier-1 slim Release Portable EXE (MSVC + Fat LTO + opt-level=z + hot crates opt-level=3)
+        shell: pwsh
+        run: |
+          $repoRoot = (Get-Location).Path
+          $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE ".cargo" }
+          $rustupHome = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE ".rustup" }
+          $env:RUSTFLAGS = @(
+            "-C debuginfo=0",
+            "-C strip=symbols",
+            "-C link-arg=/STACK:16777216",
+            "-C link-arg=/OPT:REF",
+            "-C link-arg=/OPT:ICF",
+            "--remap-path-prefix=$repoRoot=/src",
+            "--remap-path-prefix=$cargoHome=/cargo",
+            "--remap-path-prefix=$rustupHome=/rustup",
+            "--remap-path-prefix=$env:USERPROFILE=/user"
+          ) -join " "
+          cargo build -p krokiet --release --bin krokiet --no-default-features --features "femtovg_wgpu,winit_software"
+
+      - name: Embed application icon with rcedit and verify privacy sanitization
+        shell: pwsh
+        run: |
+          curl.exe -sSL -o rcedit-x64.exe "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe"
+          New-Item -ItemType Directory -Force -Path dist, dist\installer | Out-Null
+          $exe = "dist\CokePieCleaner_v12.0.2_Win64.exe"
+          Copy-Item "target\release\krokiet.exe" $exe -Force
+          .\rcedit-x64.exe $exe --set-icon "krokiet\icons\custom_logo.ico"
+          # Verify zero host user-path leakage in binary
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $exe))
+          $text = [System.Text.Encoding]::ASCII.GetString($bytes)
+          if ($text.Contains($env:USERPROFILE)) {
+            throw "Host USERPROFILE path leaked into release binary!"
+          }
+          Write-Host ("Portable EXE size: {0:N2} MB ({1:N0} bytes)" -f ($bytes.Length / 1MB), $bytes.Length)
+
+      - name: Run CLI end-to-end smoke test on built release EXE
+        shell: pwsh
+        run: |
+          $smokeDir = Join-Path $env:RUNNER_TEMP "cokepie_smoke"
+          New-Item -ItemType Directory -Force -Path $smokeDir | Out-Null
+          "duplicate-payload-smoke-test-123456" | Set-Content (Join-Path $smokeDir "dup_a.txt")
+          "duplicate-payload-smoke-test-123456" | Set-Content (Join-Path $smokeDir "dup_b.txt")
+          New-Item -ItemType Directory -Force -Path (Join-Path $smokeDir "empty_subdir") | Out-Null
+          $env:SLINT_BACKEND = "winit-software"
+          foreach ($tool in @("duplicates", "empty-folders", "biggest-files")) {
+            $p = Start-Process -FilePath (Resolve-Path "dist\CokePieCleaner_v12.0.2_Win64.exe") `
+              -ArgumentList @("-t", $tool, "-s", "-x", $smokeDir) `
+              -PassThru -Wait
+            if ($p.ExitCode -ne 0) {
+              throw "Release EXE smoke scan ($tool) exited with code $($p.ExitCode)"
+            }
+          }
+          Write-Host "Release EXE CLI smoke scans passed with exit code 0!"
+
+      - name: Build Inno Setup LZMA2 Installer (Setup.exe)
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $candidate = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+            if (Test-Path $candidate) { $iscc = $candidate } else { throw 'Inno Setup ISCC.exe not found' }
+          } else {
+            $iscc = $iscc.Source
+          }
+          & $iscc "installer\setup.iss"
+          Get-ChildItem dist\*.exe, dist\installer\*.exe | ForEach-Object {
+            "{0}  {1:N2} MB" -f $_.Name, ($_.Length / 1MB)
+          }
+
+      - name: Package Portable ZIP and generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Copy-Item "dist\CokePieCleaner_v12.0.2_Win64.exe" "release-assets\"
+          Copy-Item "dist\installer\CokePieCleaner_v12.0.2_Win64_Setup.exe" "release-assets\"
+          Compress-Archive -Path "dist\CokePieCleaner_v12.0.2_Win64.exe" -DestinationPath "release-assets\CokePieCleaner_v12.0.2_Win64_Portable.zip" -CompressionLevel Optimal -Force
+          $lines = Get-ChildItem "release-assets\*.exe", "release-assets\*.zip" | Sort-Object Name | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$h  $($_.Name)"
+          }
+          $lines | Set-Content -Path "release-assets\SHA256SUMS.txt" -Encoding UTF8
+          Get-Content "release-assets\SHA256SUMS.txt"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cokepiecleaner-windows-slim
+          path: release-assets/*
+
+      - name: Publish GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/CokePieCleaner_v*.exe
+            release-assets/CokePieCleaner_v*.zip
+            release-assets/SHA256SUMS.txt
+            release-assets/SHA256SUMS.txt

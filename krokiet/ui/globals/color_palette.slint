@@ -1,104 +1,130 @@
 import { Settings } from "settings.slint";
 
 export global ColorPalette {
+    // VaultPass-inspired Deep Obsidian-Navy + Electric Bioluminescent Teal (#2CE6B8) Design System
+    in-out property <color> window_bg: Settings.dark_theme ? #090d16 : #f1f5f9;
+    in-out property <color> panel_bg: Settings.dark_theme ? #0e1522 : #ffffff;
+    in-out property <color> surface_bg: Settings.dark_theme ? #131c2d : #f8fafc;
+    in-out property <color> surface_elevated_bg: Settings.dark_theme ? #172236 : #ffffff;
+    in-out property <color> inset_bg: Settings.dark_theme ? #0a101b : #e8eef5;
+
+    in-out property <color> text_primary: Settings.dark_theme ? #eef4fb : #0f172a;
+    in-out property <color> text_secondary: Settings.dark_theme ? #94a6c2 : #475569;
+    in-out property <color> accent_teal: Settings.dark_theme ? #2ce6b8 : #0d9488;
+    in-out property <color> accent_teal_bright: Settings.dark_theme ? #5ff5d0 : #14b8a6;
+    in-out property <color> accent_teal_soft: Settings.dark_theme ? #2ce6b81e : #0d94881a;
+    in-out property <color> accent_teal_border: Settings.dark_theme ? #2ce6b866 : #0d948866;
+    in-out property <color> accent_amber: Settings.dark_theme ? #f5a623 : #d97706;
+    in-out property <color> accent_amber_soft: Settings.dark_theme ? #f5a62320 : #fef3c7;
+    in-out property <color> accent_cyan: Settings.dark_theme ? #38bdf8 : #0284c7;
+    in-out property <color> divider_subtle: Settings.dark_theme ? #1d2a40 : #dbe4ef;
+
     // Tabs at left side
-    in-out property <color> tab_selected_color: Settings.dark_theme ? #353535 : #5e5e5e;
-    in-out property <color> tab_hovered_color: Settings.dark_theme ? #49494926 : #80808014;
+    in-out property <color> tab_selected_color: Settings.dark_theme ? #2ce6b81c : #0d948818;
+    in-out property <color> tab_selected_border: Settings.dark_theme ? #2ce6b852 : #0d948855;
+    in-out property <color> tab_hovered_color: Settings.dark_theme ? #1a273e : #e6eef6;
+
     // ListView
-    in-out property <color> list_view_item_color: Settings.dark_theme ? #222222 : #f8fafc;
-    in-out property <color> list_view_item_hovered_color: Settings.dark_theme ? #333333 : #dce5ef;
-    in-out property <color> list_view_item_selected_color: Settings.dark_theme ? #444444 : #c5d5e6;
-    in-out property <color> list_view_item_selected_hovered_color: Settings.dark_theme ? #555555 : #b5c8dc;
+    in-out property <color> list_view_item_color: Settings.dark_theme ? #101827 : #ffffff;
+    in-out property <color> list_view_item_hovered_color: Settings.dark_theme ? #172338 : #edf3f9;
+    in-out property <color> list_view_item_selected_color: Settings.dark_theme ? #152b3b : #d7eef0;
+    in-out property <color> list_view_item_selected_hovered_color: Settings.dark_theme ? #1b364a : #c5e6e9;
 
-    in-out property <color> list_view_header_color: Settings.dark_theme ? #111111 : #d5dfe9;
-    in-out property <color> list_view_clicked_header_color: Settings.dark_theme ? #1a1a1a : #c8d4e0;
-    
-    // Popup
-    in-out property <color> popup_background: Settings.dark_theme ? #353535 : #cecece;
-    in-out property <color> popup_background_border: Settings.dark_theme ? #222222 : #808080;
-    in-out property <color> popup_background_title_line: Settings.dark_theme ? #252525 : #9e9e9e;
-    in-out property <color> popup_border_color: Settings.dark_theme ? #000000 : #808080;
+    in-out property <color> list_view_header_color: Settings.dark_theme ? #121c2e : #e6edf5;
+    in-out property <color> list_view_clicked_header_color: Settings.dark_theme ? #18263d : #d7e3f0;
 
-    in-out property <color> line_item_color: Settings.dark_theme ? #222222 : #dddddd;
+    // Popup & Floating Menus
+    in-out property <color> popup_background: Settings.dark_theme ? #111a2b : #ffffff;
+    in-out property <color> popup_background_border: Settings.dark_theme ? #243754 : #cbd5e1;
+    in-out property <color> popup_background_title_line: Settings.dark_theme ? #162238 : #edf2f7;
+    in-out property <color> popup_border_color: Settings.dark_theme ? #2ce6b852 : #94a3b8;
+    in-out property <color> menu_item_hover_bg: Settings.dark_theme ? #2ce6b820 : #0d948818;
+    in-out property <color> menu_item_pressed_bg: Settings.dark_theme ? #2ce6b836 : #0d94882e;
 
-    in-out property <color> remove_item_color_button: Settings.dark_theme ? #222222 : #dddddd;
+    in-out property <color> line_item_color: Settings.dark_theme ? #1e2d45 : #d8e2ee;
+    in-out property <color> remove_item_color_button: Settings.dark_theme ? #1a2538 : #e2e8f0;
+    in-out property <color> hint_color: Settings.dark_theme ? #7e91ad : #64748b;
 
-    in-out property <color> hint_color: Settings.dark_theme ? #888888 : #888888;
+    // Image Compare
+    in-out property <color> compare_left_value_color: Settings.dark_theme ? #2ce6b8 : #0d9488;
+    in-out property <color> compare_right_value_color: Settings.dark_theme ? #f5a623 : #d97706;
+    in-out property <color> compare_divider_color: Settings.dark_theme ? #243550 : #cbd5e1;
+    in-out property <color> compare_info_background: Settings.dark_theme ? #111a2b : #f8fafc;
+    in-out property <color> compare_info_border: Settings.dark_theme ? #243550 : #cbd5e1;
+    in-out property <color> compare_loading_card_background: Settings.dark_theme ? #131e31 : #ffffff;
+    in-out property <color> compare_main_background: Settings.dark_theme ? #090d16 : #f1f5f9;
+    in-out property <color> compare_title_color: Settings.dark_theme ? #eef4fb : #0f172a;
+    in-out property <color> compare_resolution_mismatch_background: #f5a6232c;
+    in-out property <color> compare_diff_background: #05080f;
+    in-out property <color> compare_image_panel_background: Settings.dark_theme ? #070b12 : #e2e8f0;
+    in-out property <color> compare_split_divider_color: Settings.dark_theme ? #2ce6b8cc : #0d9488cc;
+    in-out property <color> compare_thumbnail_background: Settings.dark_theme ? #111a2b : #e2e8f0;
 
-    in-out property <color> compare_left_value_color: Settings.dark_theme ? #6699cc : #224488;
-    in-out property <color> compare_right_value_color: Settings.dark_theme ? #cc9966 : #885522;
-    in-out property <color> compare_divider_color: Settings.dark_theme ? #444444 : #aaaaaa;
-    in-out property <color> compare_info_background: Settings.dark_theme ? #222222 : #d8d8d8;
-    in-out property <color> compare_info_border: Settings.dark_theme ? #444444 : #bbbbbb;
-    in-out property <color> compare_loading_card_background: Settings.dark_theme ? #2a2a2a : #f4f4f4;
-    in-out property <color> compare_main_background: Settings.dark_theme ? #181818 : #ebebeb;
-    in-out property <color> compare_title_color: Settings.dark_theme ? #f0f0f0 : #111111;
-    in-out property <color> compare_resolution_mismatch_background: #ff880033;
-    in-out property <color> compare_diff_background: #000000;
-    in-out property <color> compare_image_panel_background: Settings.dark_theme ? #0e0e0e : #e0e0e0;
-    in-out property <color> compare_split_divider_color: Settings.dark_theme ? #ffffff80 : #00000080;
-    in-out property <color> compare_thumbnail_background: Settings.dark_theme ? #222222 : #d4d4d4;
+    in-out property <color> error_text_color: #f43f5e;
+    in-out property <color> scrim_background_color: #060912d8;
+    in-out property <color> scrim_text_color: #eef4fb;
 
-    in-out property <color> error_text_color: #e74c3c;
+    in-out property <color> feature_ok_color: #2ce6b8;
+    in-out property <color> feature_fail_color: #f43f5e;
 
-    in-out property <color> scrim_background_color: #808080cc;
-    in-out property <color> scrim_text_color: #ffffff;
+    // VaultPass Futuristic TooltipButton palette
+    in-out property <color> btn_bg: Settings.dark_theme ? #151f32 : #ffffff;
+    in-out property <color> btn_hover_bg: Settings.dark_theme ? #1d2b44 : #edf4fa;
+    in-out property <color> btn_pressed_bg: Settings.dark_theme ? #101827 : #dfe9f4;
+    in-out property <color> btn_border: Settings.dark_theme ? #24344e : #cbd5e1;
+    in-out property <color> btn_hover_border: Settings.dark_theme ? #3b567e : #94a3b8;
+    in-out property <color> btn_fg: Settings.dark_theme ? #e6effa : #1e293b;
 
-    in-out property <color> feature_ok_color: #22aa22;
-    in-out property <color> feature_fail_color: #cc2222;
+    in-out property <color> btn_disabled_bg: Settings.dark_theme ? #0e1522 : #f1f5f9;
+    in-out property <color> btn_disabled_border: Settings.dark_theme ? #192336 : #e2e8f0;
+    in-out property <color> btn_disabled_fg: Settings.dark_theme ? #4a5b75 : #94a3b8;
 
-    // Modern TooltipButton palette
-    in-out property <color> btn_bg: Settings.dark_theme ? #2d3139 : #ffffff;
-    in-out property <color> btn_hover_bg: Settings.dark_theme ? #3b4250 : #edf2f8;
-    in-out property <color> btn_pressed_bg: Settings.dark_theme ? #252930 : #dfe8f2;
-    in-out property <color> btn_border: Settings.dark_theme ? #434956 : #c9d3df;
-    in-out property <color> btn_hover_border: Settings.dark_theme ? #5d677a : #9ab0c9;
-    in-out property <color> btn_fg: Settings.dark_theme ? #e6ebf2 : #1e293b;
+    // Signature VaultPass Bioluminescent Teal Primary CTA
+    in-out property <color> btn_primary_bg: Settings.dark_theme ? #2ce6b8 : #0d9488;
+    in-out property <color> btn_primary_hover: Settings.dark_theme ? #4cf2c8 : #0f766e;
+    in-out property <color> btn_primary_pressed: Settings.dark_theme ? #1ec99e : #115e59;
+    in-out property <color> btn_primary_border: Settings.dark_theme ? #62f7d2 : #14b8a6;
+    in-out property <color> btn_primary_fg: Settings.dark_theme ? #051b15 : #ffffff;
 
-    in-out property <color> btn_disabled_bg: Settings.dark_theme ? #23262c : #f1f5f9;
-    in-out property <color> btn_disabled_border: Settings.dark_theme ? #31353e : #e2e8f0;
-    in-out property <color> btn_disabled_fg: Settings.dark_theme ? #636b78 : #94a3b8;
+    // Translucent Electric Teal Pill for Active / Checked States
+    in-out property <color> btn_checked_bg: Settings.dark_theme ? #2ce6b822 : #0d94881c;
+    in-out property <color> btn_checked_border: Settings.dark_theme ? #2ce6b8 : #0d9488;
+    in-out property <color> btn_checked_fg: Settings.dark_theme ? #5ff5d0 : #0f766e;
+    in-out property <color> btn_accent_fg: Settings.dark_theme ? #051b15 : #ffffff;
 
-    in-out property <color> btn_primary_bg: #2563eb;
-    in-out property <color> btn_primary_hover: #3b82f6;
-    in-out property <color> btn_primary_pressed: #1d4ed8;
-    in-out property <color> btn_primary_border: #3b82f6;
-
-    in-out property <color> btn_checked_bg: Settings.dark_theme ? #1e40af : #2563eb;
-    in-out property <color> btn_checked_border: #60a5fa;
-    in-out property <color> btn_accent_fg: #ffffff;
-
-    in-out property <color> btn_danger_bg: Settings.dark_theme ? #4c1d24 : #fef2f2;
-    in-out property <color> btn_danger_hover: Settings.dark_theme ? #7f1d2a : #fee2e2;
-    in-out property <color> btn_danger_pressed: Settings.dark_theme ? #991b2b : #fecaca;
-    in-out property <color> btn_danger_border: Settings.dark_theme ? #9f1239 : #fca5a5;
-    in-out property <color> btn_danger_hover_border: #ef4444;
-    in-out property <color> btn_danger_fg: Settings.dark_theme ? #fecdd3 : #b91c1c;
+    // Destructive Coral-Crimson
+    in-out property <color> btn_danger_bg: Settings.dark_theme ? #311421 : #fef2f2;
+    in-out property <color> btn_danger_hover: Settings.dark_theme ? #4a1a2d : #fee2e2;
+    in-out property <color> btn_danger_pressed: Settings.dark_theme ? #631e38 : #fecaca;
+    in-out property <color> btn_danger_border: Settings.dark_theme ? #7f2541 : #fca5a5;
+    in-out property <color> btn_danger_hover_border: #f43f5e;
+    in-out property <color> btn_danger_fg: Settings.dark_theme ? #fda4af : #be123c;
 
     // Floating Tooltip bubble
-    in-out property <color> tooltip_bg: Settings.dark_theme ? #111827f2 : #1e293bf2;
-    in-out property <color> tooltip_border: Settings.dark_theme ? #60a5fa88 : #334155;
-    in-out property <color> tooltip_fg: #f8fafc;
+    in-out property <color> tooltip_bg: Settings.dark_theme ? #0d1524f5 : #0f172af2;
+    in-out property <color> tooltip_border: Settings.dark_theme ? #2ce6b877 : #334155;
+    in-out property <color> tooltip_fg: #eef4fb;
 
     // Visual thumbnail, gallery card & rubber-band drag box
-    in-out property <color> thumb_slot_bg: Settings.dark_theme ? #181b20 : #e2e8f0;
-    in-out property <color> thumb_slot_border: Settings.dark_theme ? #353b46 : #cbd5e1;
-    in-out property <color> card_bg: Settings.dark_theme ? #262a31 : #ffffff;
-    in-out property <color> card_hover_bg: Settings.dark_theme ? #303641 : #f1f5f9;
-    in-out property <color> card_checked_bg: Settings.dark_theme ? #1e3352 : #dbeafe;
-    in-out property <color> card_checked_border: #3b82f6;
-    in-out property <color> card_focused_border: #f59e0b;
-    in-out property <color> card_border: Settings.dark_theme ? #3a404c : #cbd5e1;
-    in-out property <color> drag_select_fill: #3b82f638;
-    in-out property <color> drag_select_border: #3b82f6;
-    in-out property <color> drag_uncheck_fill: #ef444438;
-    in-out property <color> drag_uncheck_border: #ef4444;
-    in-out property <color> status_bar_bg: Settings.dark_theme ? #1c2026 : #eef2f7;
-    in-out property <color> badge_bg: Settings.dark_theme ? #1d4ed8 : #2563eb;
-    in-out property <color> badge_fg: #ffffff;
-    in-out property <color> group_header_bg: Settings.dark_theme ? #1a2230 : #dce6f2;
-    in-out property <color> group_header_border: Settings.dark_theme ? #2e3d54 : #b6c9e0;
-    in-out property <color> checked_row_tint: Settings.dark_theme ? #1d355766 : #bfdbfe88;
+    in-out property <color> thumb_slot_bg: Settings.dark_theme ? #080c14 : #e8eef5;
+    in-out property <color> thumb_slot_border: Settings.dark_theme ? #1f2e47 : #cbd5e1;
+    in-out property <color> card_bg: Settings.dark_theme ? #121b2c : #ffffff;
+    in-out property <color> card_hover_bg: Settings.dark_theme ? #19253b : #f1f6fb;
+    in-out property <color> card_checked_bg: Settings.dark_theme ? #102a2e : #ccfbf1;
+    in-out property <color> card_checked_border: Settings.dark_theme ? #2ce6b8 : #0d9488;
+    in-out property <color> card_focused_border: #f5a623;
+    in-out property <color> card_border: Settings.dark_theme ? #1f2e47 : #cbd5e1;
+    in-out property <color> drag_select_fill: #2ce6b828;
+    in-out property <color> drag_select_border: #2ce6b8;
+    in-out property <color> drag_uncheck_fill: #f43f5e2c;
+    in-out property <color> drag_uncheck_border: #f43f5e;
+    in-out property <color> status_bar_bg: Settings.dark_theme ? #0e1522 : #ffffff;
+    in-out property <color> badge_bg: Settings.dark_theme ? #2ce6b822 : #0d94881a;
+    in-out property <color> badge_border: Settings.dark_theme ? #2ce6b888 : #0d948888;
+    in-out property <color> badge_fg: Settings.dark_theme ? #5ff5d0 : #0f766e;
+    in-out property <color> group_header_bg: Settings.dark_theme ? #132036 : #e2ecf6;
+    in-out property <color> group_header_border: Settings.dark_theme ? #243a5c : #b8cde3;
+    in-out property <color> checked_row_tint: Settings.dark_theme ? #2ce6b818 : #99f6e455;
 
     public pure function get_listview_color(selected: bool, hovered: bool) -> color {
         if (selected) {

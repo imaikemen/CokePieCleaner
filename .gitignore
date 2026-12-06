@@ -45,7 +45,7 @@ cedinia/docs
 *.gz
 /pyproject.toml
 uv.lock
-i18n
+/i18n
 keystore_pass
 DIFFS
 ___*
@@ -54,5 +54,5 @@ cedinia/ui/fonts
 tmp/
 test/
 temp/
-
-.github/workflows/
+/dist/
+/release-assets/

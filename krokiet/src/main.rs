@@ -199,6 +199,19 @@ fn main() {
 
     clear_outdated_video_thumbnails(&app);
 
+    // Sync native Windows 11 DWM titlebar with VaultPass dark/light theme
+    app.global::<Callabler>().on_native_theme_sync(apply_native_titlebar_theme);
+    let _titlebar_sync_timer = {
+        let weak = app.as_weak();
+        let timer = Timer::default();
+        timer.start(TimerMode::SingleShot, Duration::from_millis(120), move || {
+            if let Some(app) = weak.upgrade() {
+                apply_native_titlebar_theme(app.global::<Settings>().get_dark_theme());
+            }
+        });
+        timer
+    };
+
     // Popups gather their size, after starting/closing popup at least once
     // This is simpler solution, than setting sizes of popups manually for each language
     app.invoke_initialize_popup_sizes();
@@ -408,3 +421,101 @@ pub(crate) fn print_krokiet_features() {
 
     info!("Krokiet features({}): [{}]", features.len(), features.join(", "));
 }
+
+#[cfg(windows)]
+fn apply_native_titlebar_theme(dark: bool) {
+    use std::ffi::{CStr, c_void};
+
+    type Hwnd = *mut c_void;
+    type Hmodule = *mut c_void;
+    type EnumWindowsProc = unsafe extern "system" fn(Hwnd, isize) -> i32;
+    type DwmSetWindowAttributeFn = unsafe extern "system" fn(Hwnd, u32, *const c_void, u32) -> i32;
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn EnumWindows(lp_enum_func: EnumWindowsProc, l_param: isize) -> i32;
+        fn GetWindowThreadProcessId(h_wnd: Hwnd, lpdw_process_id: *mut u32) -> u32;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentProcessId() -> u32;
+        fn LoadLibraryA(lp_lib_file_name: *const i8) -> Hmodule;
+        fn GetProcAddress(h_module: Hmodule, lp_proc_name: *const i8) -> *const c_void;
+    }
+
+    struct EnumState {
+        pid: u32,
+        dark: bool,
+        dwm_set: DwmSetWindowAttributeFn,
+    }
+
+    unsafe extern "system" fn enum_cb(hwnd: Hwnd, l_param: isize) -> i32 {
+        let state = unsafe { &*(l_param as *const EnumState) };
+        let mut wpid: u32 = 0;
+        unsafe { GetWindowThreadProcessId(hwnd, &raw mut wpid) };
+        if wpid == state.pid {
+            const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+            const DWMWA_USE_IMMERSIVE_DARK_MODE_PRE20H1: u32 = 19;
+            const DWMWA_CAPTION_COLOR: u32 = 35;
+            const DWMWA_TEXT_COLOR: u32 = 36;
+
+            let use_dark: i32 = i32::from(state.dark);
+            let caption_bgr: u32 = if state.dark { 0x0016_0D09 } else { 0x00F9_F5F1 };
+            let text_bgr: u32 = if state.dark { 0x00FB_F4EE } else { 0x002A_170F };
+
+            unsafe {
+                let hr = (state.dwm_set)(
+                    hwnd,
+                    DWMWA_USE_IMMERSIVE_DARK_MODE,
+                    (&raw const use_dark).cast(),
+                    std::mem::size_of::<i32>() as u32,
+                );
+                if hr != 0 {
+                    let _ = (state.dwm_set)(
+                        hwnd,
+                        DWMWA_USE_IMMERSIVE_DARK_MODE_PRE20H1,
+                        (&raw const use_dark).cast(),
+                        std::mem::size_of::<i32>() as u32,
+                    );
+                }
+                let _ = (state.dwm_set)(
+                    hwnd,
+                    DWMWA_CAPTION_COLOR,
+                    (&raw const caption_bgr).cast(),
+                    std::mem::size_of::<u32>() as u32,
+                );
+                let _ = (state.dwm_set)(
+                    hwnd,
+                    DWMWA_TEXT_COLOR,
+                    (&raw const text_bgr).cast(),
+                    std::mem::size_of::<u32>() as u32,
+                );
+            }
+        }
+        1
+    }
+
+    let dwmapi_name = c"dwmapi.dll";
+    let proc_name = CStr::from_bytes_with_nul(b"DwmSetWindowAttribute\0").expect("valid CStr");
+    unsafe {
+        let module = LoadLibraryA(dwmapi_name.as_ptr());
+        if module.is_null() {
+            return;
+        }
+        let proc_ptr = GetProcAddress(module, proc_name.as_ptr());
+        if proc_ptr.is_null() {
+            return;
+        }
+        let dwm_set: DwmSetWindowAttributeFn = std::mem::transmute(proc_ptr);
+        let state = EnumState {
+            pid: GetCurrentProcessId(),
+            dark,
+            dwm_set,
+        };
+        let _ = EnumWindows(enum_cb, (&raw const state) as isize);
+    }
+}
+
+#[cfg(not(windows))]
+fn apply_native_titlebar_theme(_dark: bool) {}

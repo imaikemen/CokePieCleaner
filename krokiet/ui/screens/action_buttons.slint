@@ -1,4 +1,5 @@
 import { ActiveTab, BottomPanelVisibility, PopupRequest, SingleMainListModel } from "../globals/common.slint";
+import { ColorPalette } from "../globals/color_palette.slint";
 import { GuiState } from "../globals/gui_state.slint";
 import { Translations } from "../globals/translations.slint";
 import { Callabler } from "../globals/callabler.slint";
@@ -9,7 +10,7 @@ export component VisibilityButton inherits TooltipButton {
     in-out property <BottomPanelVisibility> bottom_panel_visibility;
     checked: bottom_panel_visibility == button_visibility;
     always_show_text: true;
-    height: 32px;
+    height: 34px;
     clicked => {
         if (bottom_panel_visibility == button_visibility) {
             bottom_panel_visibility = BottomPanelVisibility.NotVisible;
@@ -19,7 +20,7 @@ export component VisibilityButton inherits TooltipButton {
     }
 }
 
-export component ActionButtons inherits HorizontalLayout {
+export component ActionButtons inherits Rectangle {
     callback scan_stopping;
     callback scan_starting(ActiveTab);
     callback show_select_popup(length, length);
@@ -83,212 +84,224 @@ export component ActionButtons inherits HorizontalLayout {
         (active_tab == ActiveTab.VideoOptimizer && video_optimizer_model.length > 0)
     );
 
-    height: 34px;
-    spacing: 5px;
-
-    if (!scanning && !processing && lists_enabled): scan_button := TooltipButton {
-        height: parent.height;
-        primary: true;
-        enabled: !scanning && !processing && lists_enabled;
-        text: Translations.scan_button_text;
-        tooltip_text: Translations.tip_scan;
-        icon: @image-url("../../icons/krokiet_search.svg");
-        clicked => {
-            root.scanning = true;
-            root.scan_starting(GuiState.active_tab);
-        }
-    }
-
-    if (scanning || processing): stop_button := TooltipButton {
-        height: parent.height;
-        danger: true;
-        enabled: (scanning || processing) && !stop_requested && root.lists_enabled;
-        text: Translations.stop_button_text;
-        tooltip_text: Translations.tip_stop;
-        icon: @image-url("../../icons/krokiet_stop.svg");
-        clicked => {
-            root.scan_stopping();
-            root.stop_requested = true;
-        }
-    }
-
-    Rectangle {
-        max-width: 4px;
-    }
-
-    select_button := TooltipButton {
-        visible: lists_enabled;
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible;
-        text: Translations.select_button_text;
-        tooltip_text: Translations.tip_select;
-        icon: @image-url("../../icons/krokiet_select.svg");
-        clicked => {
-            show_select_popup(self.x + self.width / 2, self.y + parent.y);
-        }
-    }
-
-    trash_button := TooltipButton {
-        visible: lists_enabled;
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.trash_button_text;
-        tooltip_text: Translations.tip_trash;
-        icon: @image-url("../../icons/krokiet_trash.svg");
-        clicked => {
-            show_action_popup(PopupRequest.Trash);
-        }
-    }
-
-    delete_button := TooltipButton {
-        visible: lists_enabled;
-        height: parent.height;
-        danger: true;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.delete_button_text;
-        tooltip_text: Translations.tip_delete;
-        icon: @image-url("../../icons/krokiet_delete.svg");
-        clicked => {
-            show_action_popup(PopupRequest.Delete);
-        }
-    }
-
-    move_button := TooltipButton {
-        visible: lists_enabled;
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.move_button_text;
-        tooltip_text: Translations.tip_move;
-        icon: @image-url("../../icons/krokiet_move.svg");
-        clicked => {
-            show_action_popup(PopupRequest.Move);
-        }
-    }
-
-    save_button := TooltipButton {
-        visible: lists_enabled;
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible;
-        text: Translations.save_button_text;
-        tooltip_text: Translations.tip_save;
-        icon: @image-url("../../icons/krokiet_save.svg");
-        clicked => {
-            show_action_popup(PopupRequest.Save);
-        }
-    }
-
-    sort_button := TooltipButton {
-        visible: lists_enabled;
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible;
-        text: Translations.sort_button_text;
-        tooltip_text: Translations.tip_sort;
-        icon: @image-url("../../icons/krokiet_sort.svg");
-        clicked => {
-            show_sort_popup(self.x + self.width / 2, self.y + parent.y);
-        }
-    }
-
-    if lists_enabled && GuiState.active_tab == ActiveTab.BadExtensions: rename_button := TooltipButton {
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.rename_button_text;
-        tooltip_text: Translations.tip_rename;
-        icon: @image-url("../../icons/krokiet_rename.svg");
-        clicked => {
-            show_action_popup(PopupRequest.RenameBadExtension);
-        }
-    }
-
-    if lists_enabled && GuiState.active_tab == ActiveTab.BadNames: rename_button_bad_names := TooltipButton {
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.rename_button_text;
-        tooltip_text: Translations.tip_rename;
-        icon: @image-url("../../icons/krokiet_rename.svg");
-        clicked => {
-            show_action_popup(PopupRequest.RenameBadFileName);
-        }
-    }
-
-    if lists_enabled && GuiState.active_tab == ActiveTab.VideoOptimizer: optimize_button := TooltipButton {
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.optimize_button_text;
-        tooltip_text: Translations.tip_optimize;
-        icon: @image-url("../../icons/krokiet_optimize.svg");
-        clicked => {
-            show_action_popup(PopupRequest.OptimizeVideo);
-        }
-    }
-
-    if lists_enabled && GuiState.active_tab == ActiveTab.ExifRemover: clean_button := TooltipButton {
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.clean_button_text;
-        tooltip_text: Translations.tip_clean_exif;
-        icon: @image-url("../../icons/krokiet_clean.svg");
-        clicked => {
-            show_action_popup(PopupRequest.CleanExif);
-        }
-    }
-
-    if lists_enabled && GuiState.active_tab == ActiveTab.SimilarImages && results_available: compare_button := TooltipButton {
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible;
-        text: Translations.compare_button_text;
-        tooltip_text: Translations.tip_compare;
-        icon: @image-url("../../icons/krokiet_compare.svg");
-        clicked => {
-            Callabler.compare_open();
-        }
-    }
-
-    if lists_enabled && GuiState.tool_with_groups: hardlink_button := TooltipButton {
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.hardlink_button_text;
-        tooltip_text: Translations.tip_hardlink;
-        icon: @image-url("../../icons/krokiet_hardlink.svg");
-        clicked => {
-            show_action_popup(PopupRequest.Hardlink);
-        }
-    }
-
-    if lists_enabled && GuiState.tool_with_groups: softlink_button := TooltipButton {
-        height: parent.height;
-        enabled: base_buttons_may_be_available && self.visible && checked_anything;
-        text: Translations.softlink_button_text;
-        tooltip_text: Translations.tip_softlink;
-        icon: @image-url("../../icons/krokiet_symlink.svg");
-        clicked => {
-            show_action_popup(PopupRequest.Symlink);
-        }
-    }
-
-    Rectangle {
-        horizontal-stretch: 0.5;
-    }
+    height: 46px;
+    background: ColorPalette.panel_bg;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: ColorPalette.card_border;
 
     HorizontalLayout {
-        padding: 0px;
-        spacing: 4px;
-        VisibilityButton {
-            height: parent.height;
-            button_visibility: BottomPanelVisibility.Directories;
-            bottom_panel_visibility <=> bottom_panel_visibility;
-            text: Translations.ux_dirs_panel_btn_text;
-            tooltip_text: Translations.tip_dirs_panel;
-            icon: @image-url("../../icons/krokiet_dir.svg");
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 6px;
+
+        if (!scanning && !processing && lists_enabled): scan_button := TooltipButton {
+            height: 34px;
+            primary: true;
+            enabled: !scanning && !processing && lists_enabled;
+            text: Translations.scan_button_text;
+            tooltip_text: Translations.tip_scan;
+            icon: @image-url("../../icons/krokiet_search.svg");
+            clicked => {
+                root.scanning = true;
+                root.scan_starting(GuiState.active_tab);
+            }
         }
 
-        VisibilityButton {
-            height: parent.height;
-            button_visibility: BottomPanelVisibility.TextErrors;
-            bottom_panel_visibility <=> bottom_panel_visibility;
-            text: Translations.ux_logs_panel_btn_text;
-            tooltip_text: Translations.tip_logs_panel;
-            icon: @image-url("../../icons/krokiet_info.svg");
+        if (scanning || processing): stop_button := TooltipButton {
+            height: 34px;
+            danger: true;
+            enabled: (scanning || processing) && !stop_requested && root.lists_enabled;
+            text: Translations.stop_button_text;
+            tooltip_text: Translations.tip_stop;
+            icon: @image-url("../../icons/krokiet_stop.svg");
+            clicked => {
+                root.scan_stopping();
+                root.stop_requested = true;
+            }
+        }
+
+        if lists_enabled: Rectangle {
+            width: 1px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            background: ColorPalette.divider_subtle;
+        }
+
+        select_button := TooltipButton {
+            visible: lists_enabled;
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible;
+            text: Translations.select_button_text;
+            tooltip_text: Translations.tip_select;
+            icon: @image-url("../../icons/krokiet_select.svg");
+            clicked => {
+                show_select_popup(self.absolute-position.x + self.width / 2, self.absolute-position.y);
+            }
+        }
+
+        trash_button := TooltipButton {
+            visible: lists_enabled;
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.trash_button_text;
+            tooltip_text: Translations.tip_trash;
+            icon: @image-url("../../icons/krokiet_trash.svg");
+            clicked => {
+                show_action_popup(PopupRequest.Trash);
+            }
+        }
+
+        delete_button := TooltipButton {
+            visible: lists_enabled;
+            height: 34px;
+            danger: true;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.delete_button_text;
+            tooltip_text: Translations.tip_delete;
+            icon: @image-url("../../icons/krokiet_delete.svg");
+            clicked => {
+                show_action_popup(PopupRequest.Delete);
+            }
+        }
+
+        move_button := TooltipButton {
+            visible: lists_enabled;
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.move_button_text;
+            tooltip_text: Translations.tip_move;
+            icon: @image-url("../../icons/krokiet_move.svg");
+            clicked => {
+                show_action_popup(PopupRequest.Move);
+            }
+        }
+
+        save_button := TooltipButton {
+            visible: lists_enabled;
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible;
+            text: Translations.save_button_text;
+            tooltip_text: Translations.tip_save;
+            icon: @image-url("../../icons/krokiet_save.svg");
+            clicked => {
+                show_action_popup(PopupRequest.Save);
+            }
+        }
+
+        sort_button := TooltipButton {
+            visible: lists_enabled;
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible;
+            text: Translations.sort_button_text;
+            tooltip_text: Translations.tip_sort;
+            icon: @image-url("../../icons/krokiet_sort.svg");
+            clicked => {
+                show_sort_popup(self.absolute-position.x + self.width / 2, self.absolute-position.y);
+            }
+        }
+
+        if lists_enabled && GuiState.active_tab == ActiveTab.BadExtensions: rename_button := TooltipButton {
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.rename_button_text;
+            tooltip_text: Translations.tip_rename;
+            icon: @image-url("../../icons/krokiet_rename.svg");
+            clicked => {
+                show_action_popup(PopupRequest.RenameBadExtension);
+            }
+        }
+
+        if lists_enabled && GuiState.active_tab == ActiveTab.BadNames: rename_button_bad_names := TooltipButton {
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.rename_button_text;
+            tooltip_text: Translations.tip_rename;
+            icon: @image-url("../../icons/krokiet_rename.svg");
+            clicked => {
+                show_action_popup(PopupRequest.RenameBadFileName);
+            }
+        }
+
+        if lists_enabled && GuiState.active_tab == ActiveTab.VideoOptimizer: optimize_button := TooltipButton {
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.optimize_button_text;
+            tooltip_text: Translations.tip_optimize;
+            icon: @image-url("../../icons/krokiet_optimize.svg");
+            clicked => {
+                show_action_popup(PopupRequest.OptimizeVideo);
+            }
+        }
+
+        if lists_enabled && GuiState.active_tab == ActiveTab.ExifRemover: clean_button := TooltipButton {
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.clean_button_text;
+            tooltip_text: Translations.tip_clean_exif;
+            icon: @image-url("../../icons/krokiet_clean.svg");
+            clicked => {
+                show_action_popup(PopupRequest.CleanExif);
+            }
+        }
+
+        if lists_enabled && GuiState.active_tab == ActiveTab.SimilarImages && results_available: compare_button := TooltipButton {
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible;
+            text: Translations.compare_button_text;
+            tooltip_text: Translations.tip_compare;
+            icon: @image-url("../../icons/krokiet_compare.svg");
+            clicked => {
+                Callabler.compare_open();
+            }
+        }
+
+        if lists_enabled && GuiState.tool_with_groups: hardlink_button := TooltipButton {
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.hardlink_button_text;
+            tooltip_text: Translations.tip_hardlink;
+            icon: @image-url("../../icons/krokiet_hardlink.svg");
+            clicked => {
+                show_action_popup(PopupRequest.Hardlink);
+            }
+        }
+
+        if lists_enabled && GuiState.tool_with_groups: softlink_button := TooltipButton {
+            height: 34px;
+            enabled: base_buttons_may_be_available && self.visible && checked_anything;
+            text: Translations.softlink_button_text;
+            tooltip_text: Translations.tip_softlink;
+            icon: @image-url("../../icons/krokiet_symlink.svg");
+            clicked => {
+                show_action_popup(PopupRequest.Symlink);
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1.0;
+        }
+
+        HorizontalLayout {
+            padding: 0px;
+            spacing: 6px;
+            VisibilityButton {
+                button_visibility: BottomPanelVisibility.Directories;
+                bottom_panel_visibility <=> bottom_panel_visibility;
+                text: Translations.ux_dirs_panel_btn_text;
+                tooltip_text: Translations.tip_dirs_panel;
+                icon: @image-url("../../icons/krokiet_dir.svg");
+            }
+
+            VisibilityButton {
+                button_visibility: BottomPanelVisibility.TextErrors;
+                bottom_panel_visibility <=> bottom_panel_visibility;
+                text: Translations.ux_logs_panel_btn_text;
+                tooltip_text: Translations.tip_logs_panel;
+                icon: @image-url("../../icons/krokiet_info.svg");
+            }
         }
     }
 }
